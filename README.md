@@ -640,7 +640,7 @@ Reference tables are bundled at build time and do not update on their own. `getR
 | Table | Source | As of | Coverage |
 | --- | --- | --- | --- |
 | Provinces, districts | [Department of Census and Statistics: Census of Population and Housing 2024 preliminary report](https://www.statistics.gov.lk/Resource/en/Population/CPH_2024/Preliminary_Report.pdf) | 2026-10-12 | All 9 provinces and 25 districts, in English, Sinhala, and Tamil |
-| CBSL bank codes | [Central Bank of Sri Lanka: ITRS Bank Reference Manual](https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/about/ITRS_bank_reference_manual_e.pdf) | 2026-12-30 | 29 licensed banks, without finance companies; verify routing-critical use against current CBSL publications |
+| CBSL bank codes | [Central Bank of Sri Lanka: ITRS Bank Reference Manual](https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/about/ITRS_bank_reference_manual_e.pdf) | 2026-12-30 | 29 licensed banks, without finance companies; checked against excerpts of the manual and other listings, so verify routing-critical use against current CBSL publications |
 | Postal codes | [Sri Lanka Post: Post Code Book (2022)](https://www.slpost.gov.lk/wp-content/uploads/2022/11/POST-CODE-BOOK-.pdf) | 2026-12-30 | Prefixes that give the district of every code in the book, plus selected major cities; not every delivery office |
 | Mobile prefixes, fixed-line operators | [TRCSL: National Numbering Plan](https://www.trc.gov.lk/pages_e.php?id=121) | 2026-10-12 | Known prefixes; an unrecognised prefix is not proof a number is unassigned |
 | Area codes | [TRCSL: 10-digit Open Numbering System, Annex 1](https://www.trc.gov.lk/content/files/numbering/numberingmanual.pdf) | 2026-12-30 | All geographic area codes in the annex |
@@ -687,6 +687,10 @@ An NIC is not a TIN. Individuals register with the Inland Revenue Department usi
 ### How up to date is the reference data?
 
 Each bundled table (provinces, districts, bank codes, postal prefixes, phone prefixes, licence classes) records its official source, as-of date, and known gaps. Read them at runtime with `getReferenceDataMetadata()` or in the [Data Sources](#data-sources) table. Report outdated entries with the data-correction issue form.
+
+### How do I upgrade from 2.x to 3.x?
+
+3.0.0 corrects the CBSL codes of 22 banks. If you stored bank codes that came from this library, convert them with the table in the [changelog](CHANGELOG.md). It also decodes NIC birth days as ordinal days of the year, and rejects numbers that cannot hold an identifier exactly, misplaced hyphens in VAT numbers, and invalid `min` and `max` amounts. The changelog lists every breaking change.
 
 ### How do I upgrade from 1.x to 2.x?
 

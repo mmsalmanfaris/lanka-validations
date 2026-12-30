@@ -102,6 +102,7 @@ export const REFERENCE_DATA_METADATA: Readonly<Record<ReferenceTableId, Referenc
       'Codes of 29 licensed commercial and specialized banks.',
       [
         'Finance companies that take part in CEFTS or SLIPS are not included.',
+        'Checked against excerpts of the linked manual and other published listings, not against the full document.',
         'The linked manual is a point-in-time source; verify routing-critical use against current CBSL publications.',
       ],
       '2026-12-30',
