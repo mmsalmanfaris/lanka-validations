@@ -143,6 +143,18 @@ These rules apply to every commit, including commits written by AI coding assist
 
 ---
 
+## Releases
+
+Maintainers release a version by merging it into `main`:
+
+1. On a `release/<version>` branch from `development`, run `npm version <version> --no-git-tag-version`, and give the `[Unreleased]` section of `CHANGELOG.md` that version and date.
+2. Merge that branch into `development`, then open a pull request from `development` to `main`.
+3. Merge the pull request. The [Release workflow](.github/workflows/release.yml) publishes the version to npm and tags the commit.
+
+If the version in `package.json` is already on npm, the workflow publishes nothing.
+
+---
+
 ## Contact and Questions
 
 For questions or security concerns, reach out to the project maintainer:
