@@ -1,6 +1,6 @@
 import { cleanString, createFailure, createSuccess, padZero } from '../common/utils';
 import type { ValidationResult } from '../common/types';
-import { MAJOR_CITIES, POSTAL_PREFIXES } from './data';
+import { MAJOR_CITIES, POSTAL_PREFIXES, type PrefixMapping } from './data';
 import type { PostalCodeInfo } from './types';
 
 /**
@@ -28,6 +28,15 @@ export function normalizePostalCode(input: unknown): string | null {
   return cleaned.padStart(5, '0');
 }
 
+/** Finds the longest prefix in `POSTAL_PREFIXES` that matches a five-digit code. */
+function findPrefix(code: string): PrefixMapping | undefined {
+  for (let length = code.length; length >= 2; length--) {
+    const mapping = POSTAL_PREFIXES[code.slice(0, length)];
+    if (mapping) return mapping;
+  }
+  return undefined;
+}
+
 /**
  * Looks up district, province, and primary city for a Sri Lankan 5-digit postal code.
  * Returns PostalCodeInfo or null if not a recognized postal code range.
@@ -45,8 +54,7 @@ export function lookupPostalCode(code: unknown): PostalCodeInfo | null {
   const normalized = normalizePostalCode(code);
   if (!normalized) return null;
 
-  const prefix = normalized.slice(0, 2);
-  const mapping = POSTAL_PREFIXES[prefix];
+  const mapping = findPrefix(normalized);
   if (!mapping) return null;
 
   const primaryCity = MAJOR_CITIES[normalized];

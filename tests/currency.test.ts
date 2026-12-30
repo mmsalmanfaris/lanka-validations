@@ -1,5 +1,14 @@
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { formatLKR, isValidLKR, lkrToWords, parseLKR, validateLKR } from '../src/currency';
+import {
+  formatLKR,
+  isValidLKR,
+  lkrToWords,
+  MAX_LKR_AMOUNT,
+  parseLKR,
+  validateLKR,
+} from '../src/currency';
 
 describe('Currency (LKR) Module', () => {
   describe('parseLKR', () => {
@@ -20,6 +29,22 @@ describe('Currency (LKR) Module', () => {
     it('handles negative amounts', () => {
       expect(parseLKR('-Rs. 500')).toBe(-500);
       expect(parseLKR('(500)')).toBe(-500);
+    });
+
+    it('parses the negative amounts that formatLKR writes', () => {
+      expect(parseLKR('Rs. -500.00')).toBe(-500);
+      expect(parseLKR('LKR -1,500.50')).toBe(-1500.5);
+      expect(parseLKR('රු. -15,00,000.00')).toBe(-1500000);
+    });
+
+    it('rejects a second negative marker', () => {
+      for (const text of ['-Rs. -500', '(Rs. -500)', 'Rs. --500', 'Rs. (500)']) {
+        expect(parseLKR(text)).toBeNull();
+      }
+    });
+
+    it('never returns negative zero', () => {
+      for (const value of ['-0', '(0.00)', 'Rs. -0', -0]) expect(parseLKR(value)).toBe(0);
     });
 
     it('returns null on invalid input', () => {
@@ -67,6 +92,45 @@ describe('Currency (LKR) Module', () => {
 
     it('supports symbol suffix', () => {
       expect(formatLKR(500, { symbol: 'LKR', symbolPosition: 'suffix' })).toBe('500.00 LKR');
+    });
+
+    it('rounds the amount as written, like lkrToWords', () => {
+      expect(formatLKR(1.005)).toBe('Rs. 1.01');
+      expect(formatLKR(10.075)).toBe('Rs. 10.08');
+      expect(formatLKR(-1.005)).toBe('Rs. -1.01');
+      expect(formatLKR(1.00499)).toBe('Rs. 1.00');
+      expect(formatLKR(2.5, { decimals: 0 })).toBe('Rs. 3');
+      expect(formatLKR(1e-7)).toBe('Rs. 0.00');
+    });
+
+    it('keeps every digit of very large amounts', () => {
+      expect(formatLKR(40831320765209.234)).toBe('Rs. 40,831,320,765,209.23');
+      expect(formatLKR(73887198278134.9)).toBe('Rs. 73,887,198,278,134.90');
+      expect(formatLKR(1e21, { decimals: 0 })).toBe('Rs. 1,000,000,000,000,000,000,000');
+    });
+
+    it('has no bigint `**`, which builds for old browsers turn into a throwing `Math.pow`', () => {
+      const source = readFileSync(
+        new URL('../src/currency/amount-text.ts', import.meta.url),
+        'utf8',
+      );
+      const compilerOptions = { target: ts.ScriptTarget.ES2015, removeComments: true };
+
+      expect(ts.transpileModule(source, { compilerOptions }).outputText).not.toContain('Math.pow');
+    });
+
+    it('drops the sign of amounts that round to zero', () => {
+      expect(formatLKR(-0.001)).toBe('Rs. 0.00');
+      expect(formatLKR(-0.4, { decimals: 0, lakhScale: true })).toBe('Rs. 0');
+      expect(lkrToWords(-0.001)).toBe('Zero Rupees Only');
+      expect(lkrToWords(-0.5, { includeCents: false })).toBe('Zero Rupees Only');
+      expect(lkrToWords(-0.5)).toBe('Minus Zero Rupees and Fifty Cents Only');
+    });
+
+    it('formats non-finite amounts as text and rejects unsupported decimals', () => {
+      expect(formatLKR(Number.NaN)).toBe('Rs. NaN');
+      expect(formatLKR(Number.NEGATIVE_INFINITY)).toBe('Rs. -Infinity');
+      expect(() => formatLKR(1, { decimals: -1 })).toThrow(RangeError);
     });
 
     it('omits the symbol when it is empty', () => {
@@ -143,6 +207,28 @@ describe('Currency (LKR) Module', () => {
       expect(validateLKR('-500').code).toBe('CURRENCY_NEGATIVE');
       expect(validateLKR('(1,500)').code).toBe('CURRENCY_NEGATIVE');
       expect(validateLKR('-500', { allowNegative: true }).data).toBe(-500);
+    });
+
+    it.each([
+      { min: Number.NaN },
+      { max: Number.NaN },
+      { min: Number.NEGATIVE_INFINITY },
+      { max: Number.POSITIVE_INFINITY },
+      { max: MAX_LKR_AMOUNT * 2 },
+      { min: 200, max: 50 },
+    ])('rejects invalid bounds %o before looking at the amount', (options) => {
+      for (const value of [100, 'invalid']) {
+        expect(validateLKR(value, options).code).toBe('CURRENCY_INVALID_OPTIONS');
+        expect(isValidLKR(value, options)).toBe(false);
+      }
+    });
+
+    it('treats valid bounds as inclusive', () => {
+      const widest = { min: -MAX_LKR_AMOUNT, max: MAX_LKR_AMOUNT, allowNegative: true };
+      for (const value of [-MAX_LKR_AMOUNT, 0, MAX_LKR_AMOUNT]) {
+        expect(validateLKR(value, widest).data).toBe(value);
+      }
+      expect(validateLKR(100, { min: 100, max: 100 }).data).toBe(100);
     });
 
     it('applies the maximum amount', () => {

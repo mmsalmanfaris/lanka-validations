@@ -1,16 +1,22 @@
 import { deepFreeze } from '../common/freeze';
-/** The district and province for a two-digit postal-code prefix. */
+
+/** The district and province for a postal-code prefix. */
 export interface PrefixMapping {
   prefix: string;
   district: string;
   province: string;
 }
 
-/** Two-digit postal-code prefixes (for example `'20'`) mapped to their district and province. Covers routing prefixes, not every delivery office. */
+/**
+ * Postal-code prefixes (for example `'20'`) mapped to their district and province.
+ * Most districts have one two-digit prefix. Longer keys, up to a full code, mark offices that
+ * belong to a different district from the rest of their prefix; the longest match applies.
+ */
 export const POSTAL_PREFIXES: Readonly<Record<string, Readonly<PrefixMapping>>> = {
   '00': { prefix: '00', district: 'Colombo', province: 'Western' },
   '01': { prefix: '01', district: 'Colombo', province: 'Western' },
   '10': { prefix: '10', district: 'Colombo', province: 'Western' },
+  '1066': { prefix: '1066', district: 'Gampaha', province: 'Western' },
   '11': { prefix: '11', district: 'Gampaha', province: 'Western' },
   '12': { prefix: '12', district: 'Kalutara', province: 'Western' },
   '20': { prefix: '20', district: 'Kandy', province: 'Central' },
@@ -22,17 +28,28 @@ export const POSTAL_PREFIXES: Readonly<Record<string, Readonly<PrefixMapping>>> 
   '40': { prefix: '40', district: 'Jaffna', province: 'Northern' },
   '41': { prefix: '41', district: 'Mannar', province: 'Northern' },
   '42': { prefix: '42', district: 'Mullaitivu', province: 'Northern' },
+  '424': { prefix: '424', district: 'Kilinochchi', province: 'Northern' },
+  '425': { prefix: '425', district: 'Kilinochchi', province: 'Northern' },
+  '4253': { prefix: '4253', district: 'Mullaitivu', province: 'Northern' },
+  '426': { prefix: '426', district: 'Kilinochchi', province: 'Northern' },
   '43': { prefix: '43', district: 'Vavuniya', province: 'Northern' },
+  // Not in the Post Code Book, but 44000 is widely published for Kilinochchi.
   '44': { prefix: '44', district: 'Kilinochchi', province: 'Northern' },
   '50': { prefix: '50', district: 'Anuradhapura', province: 'North Central' },
   '51': { prefix: '51', district: 'Polonnaruwa', province: 'North Central' },
   '60': { prefix: '60', district: 'Kurunegala', province: 'North Western' },
+  '60043': { prefix: '60043', district: 'Kandy', province: 'Central' },
+  '60157': { prefix: '60157', district: 'Puttalam', province: 'North Western' },
+  '60243': { prefix: '60243', district: 'Puttalam', province: 'North Western' },
+  '60517': { prefix: '60517', district: 'Puttalam', province: 'North Western' },
   '61': { prefix: '61', district: 'Puttalam', province: 'North Western' },
   '70': { prefix: '70', district: 'Ratnapura', province: 'Sabaragamuwa' },
+  '70250': { prefix: '70250', district: 'Monaragala', province: 'Uva' },
   '71': { prefix: '71', district: 'Kegalle', province: 'Sabaragamuwa' },
   '80': { prefix: '80', district: 'Galle', province: 'Southern' },
   '81': { prefix: '81', district: 'Matara', province: 'Southern' },
   '82': { prefix: '82', district: 'Hambantota', province: 'Southern' },
+  '82033': { prefix: '82033', district: 'Badulla', province: 'Uva' },
   '90': { prefix: '90', district: 'Badulla', province: 'Uva' },
   '91': { prefix: '91', district: 'Monaragala', province: 'Uva' },
 };
@@ -54,20 +71,25 @@ export const MAJOR_CITIES: Readonly<Record<string, string>> = {
   '01300': 'Colombo 13 (Kotahena)',
   '01400': 'Colombo 14 (Grandpass)',
   '01500': 'Colombo 15 (Mutwal)',
-  '10100': 'Rajagiriya',
+  '10100': 'Sri Jayawardenepura Kotte',
+  '10107': 'Rajagiriya',
   '10120': 'Battaramulla',
-  '10230': 'Kottawa',
+  '10220': 'Kottawa',
+  '10230': 'Pannipitiya',
   '10250': 'Nugegoda',
   '10280': 'Maharagama',
-  '10300': 'Dehiwala',
-  '10350': 'Moratuwa',
+  '10300': 'Piliyandala',
+  '10350': 'Dehiwala',
   '10370': 'Mount Lavinia',
   '10390': 'Ratmalana',
+  '10400': 'Moratuwa',
   '11000': 'Gampaha',
-  '11300': 'Kelaniya',
+  '11300': 'Wattala',
   '11500': 'Negombo',
+  '11600': 'Kelaniya',
   '12000': 'Kalutara',
-  '12100': 'Horana',
+  '12100': 'Matugama',
+  '12400': 'Horana',
   '12500': 'Panadura',
   '20000': 'Kandy',
   '20400': 'Peradeniya',
@@ -82,6 +104,7 @@ export const MAJOR_CITIES: Readonly<Record<string, string>> = {
   '40000': 'Jaffna',
   '41000': 'Mannar',
   '42000': 'Mullaitivu',
+  '42400': 'Kilinochchi',
   '43000': 'Vavuniya',
   '44000': 'Kilinochchi',
   '50000': 'Anuradhapura',

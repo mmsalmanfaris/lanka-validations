@@ -5,7 +5,9 @@ import {
   isValidMobile,
   isValidPhone,
   isValidShortCode,
+  normalizePhoneNumber,
   parsePhone,
+  SRI_LANKA_SHORT_CODES,
   validatePhone,
 } from '../src/phone';
 
@@ -76,6 +78,11 @@ describe('Phone Module', () => {
       expect(parsed?.district).toBe('Galle');
     });
 
+    it('gives Negombo and Chilaw their own area codes', () => {
+      expect(parsePhone('0311234567')).toMatchObject({ areaName: 'Negombo', district: 'Gampaha' });
+      expect(parsePhone('0321234567')).toMatchObject({ areaName: 'Chilaw', district: 'Puttalam' });
+    });
+
     it('falls back to a generic operator for unassigned subscriber ranges', () => {
       const parsed = parsePhone('0111234567');
       expect(parsed?.type).toBe('fixed');
@@ -107,6 +114,29 @@ describe('Phone Module', () => {
       const parsed119 = parsePhone('119');
       expect(parsed119?.type).toBe('short_code');
     });
+
+    // Names from the TRCSL 3-digit and 19XX short code lists.
+    it.each([
+      ['110', 'Fire & Rescue'],
+      ['117', 'Disaster Management Centre'],
+      ['119', 'Police'],
+      ['1905', 'Ministry of Public Administration'],
+      ['1907', 'Ministry of Health'],
+      ['1929', 'ChildLine'],
+      ['1935', 'Central Bank'],
+      ['1938', 'Women Help Line'],
+      ['1948', 'Tobacco & Alcohol'],
+      ['1977', 'Consumer Affairs Authority'],
+      ['1989', 'Bureau of Foreign Employment'],
+      ['1990', 'Suwa Seriya'],
+    ])('%s belongs to %s', (code, name) => {
+      expect(isValidShortCode(code)).toBe(true);
+      expect(SRI_LANKA_SHORT_CODES[code]?.name).toContain(name);
+    });
+
+    it('rejects a code that TRCSL does not list', () => {
+      expect(validatePhone('1925').code).toBe('PHONE_UNSUPPORTED');
+    });
   });
 
   describe('Formatter', () => {
@@ -122,6 +152,16 @@ describe('Phone Module', () => {
 
     it('returns null for an invalid phone number', () => {
       expect(formatPhone('not a phone')).toBeNull();
+    });
+  });
+
+  describe('Numeric input', () => {
+    it('accepts whole numbers but not negative or fractional ones', () => {
+      expect(isValidPhone(771234567)).toBe(true);
+      for (const value of [-771234567, 77123456.7]) {
+        expect(validatePhone(value).code).toBe('PHONE_INVALID');
+        expect(normalizePhoneNumber(value)).toBe('');
+      }
     });
   });
 

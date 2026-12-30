@@ -9,7 +9,7 @@
  * ```ts
  * import { getReferenceDataMetadata } from 'lanka-validations/reference-data';
  *
- * getReferenceDataMetadata('CBSL_BANKS').lastVerified; // '2026-10-12'
+ * getReferenceDataMetadata('CBSL_BANKS').lastVerified; // '2026-12-30'
  * ```
  *
  * @module reference-data

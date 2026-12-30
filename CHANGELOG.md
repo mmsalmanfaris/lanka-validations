@@ -13,6 +13,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   defined by Gazette Extraordinary No. 2145/05. Day `060` now resolves to 1 March
   in a common year instead of 28 February, dates after February no longer use a
   fixed 366-day table, and day `366` is rejected in a common year.
+- **Bank codes are corrected.** In 1.0.0 to 2.1.0, 22 of the 29 banks had the wrong CBSL
+  code: `7135` returned Sampath Bank but is People's Bank. The table now matches the
+  CBSL ITRS Bank Reference Manual.
+
+  If you stored codes that this library supplied for a bank name, for example from a
+  `getBankList()` dropdown, convert them with the table below. Convert all rows in one
+  step, because most old codes are now another bank's correct code. Do not convert codes
+  that came from a bank or a payment file; those were already correct.
+
+  | Bank                             | Old code | Correct code |
+  | -------------------------------- | -------- | ------------ |
+  | Hatton National Bank             | 7074     | 7083         |
+  | People's Bank                    | 7083     | 7135         |
+  | Deutsche Bank AG                 | 7092     | 7205         |
+  | Habib Bank Ltd                   | 7108     | 7074         |
+  | Indian Bank                      | 7117     | 7108         |
+  | Indian Overseas Bank             | 7126     | 7117         |
+  | Sampath Bank                     | 7135     | 7278         |
+  | Seylan Bank                      | 7144     | 7287         |
+  | DFCC Bank                        | 7214     | 7454         |
+  | National Development Bank        | 7278     | 7214         |
+  | Union Bank of Colombo            | 7287     | 7302         |
+  | Pan Asia Banking Corporation     | 7302     | 7311         |
+  | Standard Chartered Bank          | 7311     | 7038         |
+  | State Bank of India              | 7320     | 7144         |
+  | Public Bank Berhad               | 7375     | 7296         |
+  | HSBC                             | 7384     | 7092         |
+  | MCB Bank Ltd                     | 7393     | 7269         |
+  | Citibank N.A.                    | 7454     | 7047         |
+  | Cargills Bank                    | 7472     | 7481         |
+  | Regional Development Bank        | 7737     | 7755         |
+  | State Mortgage & Investment Bank | 7746     | 7764         |
+  | HDFC Bank of Sri Lanka           | 7755     | 7737         |
+
+- `7817` (Merchant Bank of Sri Lanka & Finance) is no longer a known bank code. It is
+  not that company's code, and the table covers only licensed banks.
+- Numbers passed as a phone, driving licence, bank account, TIN, or VAT number are
+  rejected when they are negative, fractional, or above `Number.MAX_SAFE_INTEGER`.
+  Before, `validateBankAccount` could accept a long number after JavaScript had rounded
+  it, and `-1234567890` passed as an account number. Pass identifiers as text. (#20)
+- VAT numbers may contain a hyphen only before the `7000` suffix, so
+  `'123-456-789'` is rejected. `validateVAT` returns the standard form:
+  `'1234567897000'` gives `'123456789-7000'`. (#21)
+- `isValidLKR` and `validateLKR` reject `min` and `max` bounds that are `NaN`, infinite,
+  beyond `MAX_LKR_AMOUNT`, or reversed. `validateLKR` returns the new code
+  `CURRENCY_INVALID_OPTIONS`. Before, a `NaN` bound was silently ignored. (#23)
+- Short code `1925` is no longer recognised, because TRCSL does not list it.
+
+### Added
+
+- Bank code `7700` (Bank of China).
+- Short codes `117` (Disaster Management Centre), `1907` (Ministry of Health), `1935`
+  (Central Bank), and `1977` (Consumer Affairs Authority).
+- Cities for postal codes `10107`, `10220`, `10400`, `11600`, `12400`, and `42400`.
+
+### Fixed
+
+- Short codes `1905`, `1938`, `1948`, and `1989` had the wrong name. `1989` is the Sri
+  Lanka Bureau of Foreign Employment, not the Disaster Management Centre.
+- `lookupPostalCode` returned the wrong district for 37 of the 2,111 codes in the Post
+  Code Book, including every Kilinochchi office. `POSTAL_PREFIXES` now has some keys
+  longer than two digits, and the longest match applies.
+- Postal codes `10100`, `10230`, `10300`, `10350`, `11300`, and `12100` had the wrong
+  city. `10350` is Dehiwala, not Moratuwa.
+- Area code `031` is Negombo and `032` is Chilaw.
+- `formatLKR` rounds the amount as written, like `lkrToWords`: `formatLKR(1.005)` is
+  `'Rs. 1.01'`, not `'Rs. 1.00'`. Amounts that round to zero no longer get a minus sign.
+  Exact rounding takes about 1 µs per call, up from 0.5 µs.
+- `parseLKR`, `validateLKR`, and the minor-unit functions read the negative amounts that
+  `formatLKR` writes, such as `'Rs. -500.00'`. All except `parseLKR` still need
+  `allowNegative: true` to accept them.
+- `translateValidationCode` returned `undefined` for unsupported locales and, when given
+  overrides, a function for codes such as `'toString'`. It now returns the English message
+  and the generic message. (#22)
+- `rules.matchesNicDob()`, `rules.matchesNicGender()`, and `rules.required()` no longer
+  replace the value parsed by an earlier rule with the raw input. The inferred output
+  type of such fields is now the parsed type instead of `unknown`.
+- Text with a zero-width character next to a space, common in copied values, is trimmed
+  completely, so `'\u200B 921234567V'` is a valid NIC.
 
 ### Changed
 
@@ -21,6 +100,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   roughly 40% faster on invalid input. `validateTIN`, `validateVAT`,
   `validatePostalCode`, and `validateLKR` no longer clean valid input twice. Results,
   error codes, and messages are unchanged.
+- `validatePassport`, `validateDrivingLicense`, and `validateVehiclePlate` also clean and
+  parse their input only once. Invalid licence numbers are rejected about twice as fast;
+  passports and plates are 10 to 20% faster. Results, error codes, and messages are
+  unchanged. (#24)
 
 ## [2.1.0] - 2026-10-14
 

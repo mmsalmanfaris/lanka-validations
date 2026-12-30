@@ -1,3 +1,4 @@
+import { roundToUnits } from './amount-text';
 import type { WordsOptions } from './types';
 
 // English number word dictionaries
@@ -322,7 +323,6 @@ function tamilIntegerToWords(n: number): string {
 export function lkrToWords(amount: number, options?: WordsOptions): string {
   const lang = options?.language ?? 'en';
   const includeCents = options?.includeCents ?? true;
-  const isNeg = amount < 0;
   const absAmount = Math.abs(amount);
   // Each scale helper supports counts below 1000. Reject unsupported scales
   // instead of returning incorrect words, including when rounding crosses a limit.
@@ -330,15 +330,15 @@ export function lkrToWords(amount: number, options?: WordsOptions): string {
   if (!Number.isFinite(amount) || absAmount >= limit) {
     throw new RangeError(`Amount must be finite with magnitude below ${limit} rupees.`);
   }
-  // Shift the shortest decimal representation, avoiding e.g. 1.005 * 100.
   // Round half away from zero, once, before splitting rupees and cents.
-  const [coefficient, exponent = '0'] = absAmount.toString().split('e');
-  const minorUnits = Math.round(Number(`${coefficient}e${Number(exponent) + 2}`));
+  const minorUnits = Number(roundToUnits(absAmount, 2));
   if (minorUnits >= limit * 100) {
     throw new RangeError('Rounded amount exceeds the supported word scale.');
   }
   const rupees = Math.floor(minorUnits / 100);
   const cents = minorUnits % 100;
+  // An amount that rounds to zero has no sign.
+  const isNeg = amount < 0 && (rupees > 0 || (includeCents && cents > 0));
 
   if (lang === 'si') {
     let text = `රුපියල් ${sinhalaIntegerToWords(rupees)}`;

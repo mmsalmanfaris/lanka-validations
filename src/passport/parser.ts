@@ -16,8 +16,21 @@ import type { PassportInfo, PassportType } from './types';
  * ```
  */
 export function parsePassport(rawPassport: unknown): PassportInfo | null {
-  const cleaned = cleanString(rawPassport).toUpperCase().replace(/[\s-]/g, '');
-  if (!cleaned) return null;
+  const result = decodePassport(rawPassport);
+  return typeof result === 'string' ? null : result;
+}
+
+/** Error code for a passport number that is invalid. */
+export type PassportFailureCode = 'PASSPORT_REQUIRED' | 'PASSPORT_INVALID';
+
+/**
+ * Parses a passport number in a single pass, returning its details or an error code.
+ * Shared by `parsePassport` and `validatePassport`; not part of the public API.
+ */
+export function decodePassport(rawPassport: unknown): PassportInfo | PassportFailureCode {
+  const text = cleanString(rawPassport);
+  if (!text) return 'PASSPORT_REQUIRED';
+  const cleaned = text.toUpperCase().replace(/[\s-]/g, '');
 
   // Standard Sri Lankan MRP: 1 letter + 7 digits
   const mrpMatch = cleaned.match(/^([NMLDO])(\d{7})$/);
@@ -69,5 +82,5 @@ export function parsePassport(rawPassport: unknown): PassportInfo | null {
     };
   }
 
-  return null;
+  return 'PASSPORT_INVALID';
 }

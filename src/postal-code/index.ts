@@ -3,7 +3,7 @@
  *
  * Import from `lanka-validations/postal-code`, or from the package root.
  *
- * Checks the five-digit format and the two-digit routing prefix. It does not confirm that a specific post office uses the code.
+ * Checks the five-digit format and the routing prefix. It does not confirm that a specific post office uses the code.
  *
  * @example
  * ```ts

@@ -88,6 +88,7 @@ describe('Vehicle Number Plate Module', () => {
   it('returns structured validation result', () => {
     expect(validateVehiclePlate('WP CAB-1234').isValid).toBe(true);
     expect(validateVehiclePlate('').isValid).toBe(false);
-    expect(validateVehiclePlate('invalid').isValid).toBe(false);
+    expect(validateVehiclePlate('').code).toBe('PLATE_REQUIRED');
+    expect(validateVehiclePlate('invalid').code).toBe('PLATE_INVALID');
   });
 });

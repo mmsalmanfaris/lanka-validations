@@ -1,40 +1,22 @@
+import { roundToUnits, unitsToText } from './amount-text';
 import type { FormatLkrOptions } from './types';
 
-/**
- * Formats a numeric string with South Asian numbering system (e.g., 12,34,567.89).
- */
-function formatSouthAsianNumber(val: number, decimals: number): string {
-  const parts = val.toFixed(decimals).split('.');
-  let integerPart = parts[0]!;
-  const decimalPart = parts[1];
+const THOUSANDS = /\B(?=(?:\d{3})+$)/g;
+/** South Asian grouping: the last three digits, then pairs (12,34,567). */
+const LAKHS = /\B(?=(?:\d{2})*\d{3}$)/g;
 
-  const isNeg = integerPart.startsWith('-');
-  if (isNeg) {
-    integerPart = integerPart.slice(1);
-  }
-
-  if (integerPart.length <= 3) {
-    return (isNeg ? '-' : '') + integerPart + (decimalPart !== undefined ? `.${decimalPart}` : '');
-  }
-
-  const lastThree = integerPart.slice(-3);
-  const remaining = integerPart.slice(0, -3);
-
-  // Group the rest into pairs of two from right to left
-  const pairs: string[] = [];
-  for (let i = remaining.length; i > 0; i -= 2) {
-    const start = Math.max(0, i - 2);
-    pairs.unshift(remaining.slice(start, i));
-  }
-
-  const formattedInt = pairs.join(',') + ',' + lastThree;
-  return (isNeg ? '-' : '') + formattedInt + (decimalPart !== undefined ? `.${decimalPart}` : '');
+/** Like `toFixed`, but rounds the amount as written, so 1.005 becomes '1.01' as in `lkrToWords`. */
+function toFixedText(amount: number, decimals: number): string {
+  if (!Number.isFinite(amount)) return amount.toFixed(decimals);
+  // Reading the places back from '0.00' keeps the checks that toFixed makes on `decimals`.
+  const places = (0).toFixed(decimals).slice(2).length;
+  return unitsToText(roundToUnits(amount, places), places);
 }
 
 /**
  * Formats a number as Sri Lankan Rupee currency string.
  *
- * @param amount - Amount in rupees.
+ * @param amount - Amount in rupees. Rounded half away from zero to the requested decimals.
  * @param options - Optional symbol, symbol position, decimals, grouping, and `lakhScale` for South Asian grouping.
  * @returns The formatted amount.
  *
@@ -49,20 +31,11 @@ function formatSouthAsianNumber(val: number, decimals: number): string {
 export function formatLKR(amount: number, options?: FormatLkrOptions): string {
   const symbol = options?.symbol !== undefined ? options.symbol : 'Rs. ';
   const position = options?.symbolPosition ?? 'prefix';
-  const decimals = options?.decimals ?? 2;
-  const useGrouping = options?.useGrouping ?? true;
-  const lakhScale = options?.lakhScale ?? false;
 
-  let formattedNum: string;
-
-  if (!useGrouping) {
-    formattedNum = amount.toFixed(decimals);
-  } else if (lakhScale) {
-    formattedNum = formatSouthAsianNumber(amount, decimals);
-  } else {
-    // Western grouping: 1,500,000.00
-    const parts = amount.toFixed(decimals).split('.');
-    parts[0] = parts[0]!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  let formattedNum = toFixedText(amount, options?.decimals ?? 2);
+  if (options?.useGrouping ?? true) {
+    const parts = formattedNum.split('.');
+    parts[0] = parts[0]!.replace(options?.lakhScale ? LAKHS : THOUSANDS, ',');
     formattedNum = parts.join('.');
   }
 

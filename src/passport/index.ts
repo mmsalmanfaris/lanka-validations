@@ -17,5 +17,5 @@
  */
 
 export * from './types';
-export * from './parser';
+export { parsePassport } from './parser';
 export * from './validator';

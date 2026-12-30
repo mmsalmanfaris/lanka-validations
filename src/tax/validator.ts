@@ -1,4 +1,5 @@
-import { cleanString, createFailure, createSuccess } from '../common/utils';
+import { cleanIdentifier } from '../common/identifier';
+import { createFailure, createSuccess } from '../common/utils';
 import type { ValidationResult } from '../common/types';
 
 const TIN_PATTERN = /^\d{9,10}$/;
@@ -18,39 +19,31 @@ const TIN_PATTERN = /^\d{9,10}$/;
  * ```
  */
 export function isValidTIN(tin: unknown): boolean {
-  return TIN_PATTERN.test(cleanString(tin).replace(/[\s-]/g, ''));
+  return TIN_PATTERN.test(cleanIdentifier(tin).replace(/[\s-]/g, ''));
 }
 
 /**
  * Validates a Sri Lankan VAT Registration Number issued by IRD.
  * Formats: 9 digits + optional '-7000' suffix (e.g. '123456789-7000' or '1234567897000') or 12 digits.
  *
- * @param vat - VAT registration number.
+ * @param vat - VAT registration number. Spaces are ignored; the only hyphen allowed is the one before `7000`.
  * @returns `true` for a recognised VAT number format.
  *
  * @example
  * ```ts
  * isValidVAT('123456789-7000'); // true
- * isValidVAT('invalid'); // false
+ * isValidVAT('123-456-789'); // false
  * ```
  */
 export function isValidVAT(vat: unknown): boolean {
-  return isVatFormat(cleanString(vat).replace(/\s/g, ''));
+  return normalizeVat(cleanIdentifier(vat)) !== null;
 }
 
-function isVatFormat(cleaned: string): boolean {
-  // 9 digits followed by -7000
-  if (/^\d{9}-7000$/.test(cleaned)) {
-    return true;
-  }
-
-  const digits = cleaned.replace(/-/g, '');
-  // 9 digits, 12 digits, or 13 digits ending in 7000
-  if (/^\d{9}$/.test(digits) || /^\d{12}$/.test(digits) || /^\d{9}7000$/.test(digits)) {
-    return true;
-  }
-
-  return false;
+/** Returns the VAT number in standard form, or `null` if its layout is not supported. */
+function normalizeVat(cleaned: string): string | null {
+  const compact = cleaned.replace(/\s/g, '');
+  if (/^(?:\d{9}(?:-7000)?|\d{12})$/.test(compact)) return compact;
+  return /^\d{9}7000$/.test(compact) ? `${compact.slice(0, 9)}-7000` : null;
 }
 
 /**
@@ -65,7 +58,7 @@ function isVatFormat(cleaned: string): boolean {
  * ```
  */
 export function validateTIN(tin: unknown): ValidationResult<string> {
-  const cleaned = cleanString(tin);
+  const cleaned = cleanIdentifier(tin);
   if (!cleaned) {
     return createFailure('TIN is required.', 'TIN_REQUIRED');
   }
@@ -84,26 +77,27 @@ export function validateTIN(tin: unknown): ValidationResult<string> {
 /**
  * Validates a VAT registration number returning detailed ValidationResult.
  *
- * @param vat - VAT registration number.
- * @returns `{ isValid: true, data }` with the VAT number, or `{ isValid: false, error, errors, code }`.
+ * @param vat - VAT registration number. Spaces are ignored; the only hyphen allowed is the one before `7000`.
+ * @returns `{ isValid: true, data }` with the VAT number in standard form, or `{ isValid: false, error, errors, code }`.
  *
  * @example
  * ```ts
- * validateVAT('123456789-7000').isValid; // true
+ * validateVAT('1234567897000').data; // '123456789-7000'
  * ```
  */
 export function validateVAT(vat: unknown): ValidationResult<string> {
-  const cleaned = cleanString(vat);
+  const cleaned = cleanIdentifier(vat);
   if (!cleaned) {
     return createFailure('VAT number is required.', 'VAT_REQUIRED');
   }
 
-  if (!isVatFormat(cleaned.replace(/\s/g, ''))) {
+  const normalized = normalizeVat(cleaned);
+  if (!normalized) {
     return createFailure(
       'Invalid Sri Lankan VAT number. Expected format: 9 digits (e.g. "123456789-7000").',
       'VAT_INVALID',
     );
   }
 
-  return createSuccess(cleaned);
+  return createSuccess(normalized);
 }
