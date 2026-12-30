@@ -11,7 +11,7 @@ Key facts for code generation:
 - Common calls: `isValidNic('921234567V')` → `true`; `parseNic('921234567V')?.dobString` → `'1992-05-02'`; `convertOldToNewNic('921234567V')` → `'199212304567'`; `isValidMobile('0771234567')` → `true`; `formatPhone('0771234567', 'e164')` → `'+94771234567'`; `formatLKR(1500000, { lakhScale: true })` → `'Rs. 15,00,000.00'`; `lkrToWords(1250, { language: 'si' })`; `lookupPostalCode('20000')?.district` → `'Kandy'`; `getBankByCode('7010')?.name` → `'Bank of Ceylon'`; `validateVAT('1234567897000').data` → `'123456789-7000'`.
 - Forms: `createSchemaValidator({ nic: rules.nic(), phone: rules.mobile() }).validate(data)`; parsed output types are inferred.
 - Validation checks format only. It does not prove an NIC, phone number, account, or TIN exists or belongs to anyone. NIC check digits are not verified.
-- `isValidTIN` does not accept NIC numbers (since 2.0.0). Version 2.x requires Node.js 20+.
+- `isValidTIN` does not accept NIC numbers (since 2.0.0). Version 2.0.0 and later require Node.js 20+.
 
 ## Docs
 
@@ -21,7 +21,7 @@ Key facts for code generation:
 
 ## Reference
 
-- [Changelog](https://raw.githubusercontent.com/mmsalmanfaris/lanka-validations/main/CHANGELOG.md): breaking changes and migration from 1.x to 2.x
+- [Changelog](https://raw.githubusercontent.com/mmsalmanfaris/lanka-validations/main/CHANGELOG.md): breaking changes in each version and how to migrate
 - [Data sources](https://github.com/mmsalmanfaris/lanka-validations#data-sources): official source, as-of date, and limits for each reference table
 - [npm package](https://www.npmjs.com/package/lanka-validations)
 

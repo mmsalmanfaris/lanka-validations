@@ -12,15 +12,26 @@ import {
 } from '../src/nic';
 
 describe('NIC Module', () => {
-  describe('ordinal day-of-year parsing', () => {
-    it('maps day 060 according to whether the birth year is a leap year', () => {
-      expect(parseNicDayOfYear(2001, 60)).toEqual({ month: 3, day: 1 });
-      expect(parseNicDayOfYear(2000, 60)).toEqual({ month: 2, day: 29 });
+  describe('day-of-year parsing', () => {
+    it.each([2000, 2001])('counts 29 days in February for every date of %i', (year) => {
+      const msPerDay = 86_400_000;
+      for (let time = Date.UTC(year, 0, 1); time < Date.UTC(year + 1, 0, 1); time += msPerDay) {
+        const month = new Date(time).getUTCMonth() + 1;
+        const day = new Date(time).getUTCDate();
+        // The day number is the position of the same date in a leap year.
+        const nicDay = (Date.UTC(2000, month - 1, day) - Date.UTC(1999, 11, 31)) / msPerDay;
+        expect(parseNicDayOfYear(year, nicDay)).toEqual({ month, day });
+      }
     });
 
-    it('rejects day 366 in a common year', () => {
-      expect(parseNicDayOfYear(2001, 366)).toBeNull();
-      expect(parseNicDayOfYear(2000, 366)).toEqual({ month: 12, day: 31 });
+    it('reads day 060 as 28 February in a common year', () => {
+      expect(parseNicDayOfYear(2001, 60)).toEqual({ month: 2, day: 28 });
+    });
+
+    it('accepts holders born on 31 December of a common year', () => {
+      expect(parseNic('853661234V')?.dobString).toBe('1985-12-31');
+      expect(parseNic('858661234V')?.dobString).toBe('1985-12-31');
+      expect(parseNic('200136612345')?.dobString).toBe('2001-12-31');
     });
   });
 

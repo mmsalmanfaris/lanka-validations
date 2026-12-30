@@ -4,8 +4,9 @@
 
 | Version | Supported |
 | ------- | --------- |
+| 3.x     | Yes       |
 | 2.x     | Yes       |
-| 1.x     | No. Upgrade to 2.x; see the [changelog](CHANGELOG.md). |
+| 1.x     | No. Upgrade to 3.x; see the [changelog](CHANGELOG.md). |
 
 ## Reporting a vulnerability
 
