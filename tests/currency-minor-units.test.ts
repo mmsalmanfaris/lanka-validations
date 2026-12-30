@@ -31,6 +31,7 @@ describe('exact LKR minor-unit API', () => {
     expect(whole.data?.decimal).toBe('1250.00');
 
     expect(parseLKRMinorUnits('(1,250.50)', { allowNegative: true })).toBe(-125050n);
+    expect(parseLKRMinorUnits('Rs. -1,250.50', { allowNegative: true })).toBe(-125050n);
   });
 
   it('returns specific error codes for blank, unbalanced, and negative input', () => {

@@ -29,8 +29,8 @@ export const AREA_CODES: Readonly<Record<string, Readonly<AreaCodeInfo>>> = {
   '025': { code: '025', name: 'Anuradhapura', district: 'Anuradhapura' },
   '026': { code: '026', name: 'Trincomalee', district: 'Trincomalee' },
   '027': { code: '027', name: 'Polonnaruwa', district: 'Polonnaruwa' },
-  '031': { code: '031', name: 'Negombo / Chilaw', district: 'Gampaha' },
-  '032': { code: '032', name: 'Puttalam', district: 'Puttalam' },
+  '031': { code: '031', name: 'Negombo', district: 'Gampaha' },
+  '032': { code: '032', name: 'Chilaw', district: 'Puttalam' },
   '033': { code: '033', name: 'Gampaha', district: 'Gampaha' },
   '034': { code: '034', name: 'Kalutara', district: 'Kalutara' },
   '035': { code: '035', name: 'Kegalle', district: 'Kegalle' },
@@ -64,22 +64,37 @@ export const FIXED_OPERATOR_DIGITS: Readonly<Record<string, string>> = {
 
 /** Selected public short codes. This is a curated subset, not a complete registry. */
 export const SRI_LANKA_SHORT_CODES: Readonly<Record<string, Readonly<ShortCodeInfo>>> = {
-  '119': { code: '119', name: 'Police Emergency Hotline', category: 'emergency' },
-  '1990': { code: '1990', name: '1990 Suwa Seriya Ambulance', category: 'emergency' },
   '110': { code: '110', name: 'Fire & Rescue Service', category: 'emergency' },
+  '117': { code: '117', name: 'Disaster Management Centre (DMC)', category: 'emergency' },
   '118': { code: '118', name: 'National Defense & Security Help Desk', category: 'emergency' },
+  '119': { code: '119', name: 'Police Emergency Hotline', category: 'emergency' },
+  '1905': {
+    code: '1905',
+    name: 'Ministry of Public Administration & Home Affairs Investigation Hotline',
+    category: 'government',
+  },
+  '1907': { code: '1907', name: 'Ministry of Health Hotline', category: 'government' },
   '1919': { code: '1919', name: 'Government Information Centre (GIC)', category: 'government' },
-  '1938': { code: '1938', name: 'Women & Child Abuse Helpline', category: 'helpline' },
-  '1989': { code: '1989', name: 'Disaster Management Centre (DMC)', category: 'emergency' },
   '1920': { code: '1920', name: 'Agriculture Information Service', category: 'utility' },
-  '1948': {
-    code: '1948',
+  '1929': { code: '1929', name: 'ChildLine Sri Lanka', category: 'helpline' },
+  '1935': {
+    code: '1935',
     name: 'Central Bank Financial Consumer Inquiries',
     category: 'government',
   },
-  '1905': { code: '1905', name: 'Ministry of Health Hotline', category: 'government' },
-  '1929': { code: '1929', name: 'ChildLine Sri Lanka', category: 'helpline' },
-  '1925': { code: '1925', name: 'Consumer Affairs Authority', category: 'government' },
+  '1938': { code: '1938', name: 'Women Help Line', category: 'helpline' },
+  '1948': {
+    code: '1948',
+    name: 'National Authority on Tobacco & Alcohol',
+    category: 'government',
+  },
+  '1977': { code: '1977', name: 'Consumer Affairs Authority', category: 'government' },
+  '1989': {
+    code: '1989',
+    name: 'Sri Lanka Bureau of Foreign Employment',
+    category: 'government',
+  },
+  '1990': { code: '1990', name: '1990 Suwa Seriya Ambulance', category: 'emergency' },
 };
 
 deepFreeze(MOBILE_PREFIXES);

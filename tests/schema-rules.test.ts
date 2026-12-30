@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { Gender, NicInfo } from '../src/nic';
 import { createSchemaValidator, rules, SchemaValidator } from '../src/schema';
 
 describe('Schema rules', () => {
@@ -80,6 +81,39 @@ describe('Schema rules', () => {
     expect(
       validator.validate({ nic: '921234567V', dob: '1992-05-02', gender: 'male' }).isValid,
     ).toBe(true);
+  });
+});
+
+describe('Check-only rules keep the value parsed by other rules', () => {
+  const validator = createSchemaValidator({
+    nic: [rules.nic(), rules.required()],
+    dob: [rules.dob(), rules.matchesNicDob()],
+    gender: [rules.required(), rules.gender(), rules.matchesNicGender()],
+    note: rules.required(),
+  });
+
+  it('at runtime', () => {
+    const result = validator.validate({
+      nic: '921234567V',
+      dob: '02/05/1992',
+      gender: 'M',
+      note: 'hello',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.data.nic?.dobString).toBe('1992-05-02');
+    expect(result.data.dob?.isoDate).toBe('1992-05-02');
+    expect(result.data.gender).toBe('male');
+    expect(result.data.note).toBe('hello');
+  });
+
+  it('in the inferred output type', () => {
+    type Output = Extract<ReturnType<typeof validator.validate>, { isValid: true }>['data'];
+
+    expectTypeOf<Output['nic']>().toEqualTypeOf<NicInfo>();
+    expectTypeOf<Output['dob']>().toEqualTypeOf<{ dob: Date; age: number; isoDate: string }>();
+    expectTypeOf<Output['gender']>().toEqualTypeOf<Gender>();
+    expectTypeOf<Output['note']>().toBeUnknown();
   });
 });
 

@@ -18,5 +18,5 @@
 
 export * from './types';
 export * from './constants';
-export * from './parser';
+export { parseDrivingLicense } from './parser';
 export * from './validator';

@@ -27,7 +27,7 @@ export * from './messages';
 export type MessageOverrides = Readonly<Record<string, string>>;
 
 /**
- *  Returns the message for a validation code in the given language. Unknown codes fall back to a generic "validation failed" message.
+ *  Returns the message for a validation code in the given language. Unknown codes fall back to a generic "validation failed" message, and unsupported locales to English.
  *
  * @param code - Validation code, such as `'NIC_INVALID_FORMAT'`.
  * @param locale - `'en'` (default), `'si'`, or `'ta'`.
@@ -45,11 +45,11 @@ export function translateValidationCode(
   locale: ValidationLocale = 'en',
   overrides?: MessageOverrides,
 ): string {
-  return (
-    overrides?.[code] ??
-    VALIDATION_MESSAGES[code]?.[locale] ??
-    VALIDATION_MESSAGES.VALIDATION_FAILED![locale]
-  );
+  // Own keys only: a code such as 'toString' must not find an inherited function.
+  const override = overrides && Object.hasOwn(overrides, code) ? overrides[code] : undefined;
+  const knownCode = Object.hasOwn(VALIDATION_MESSAGES, code) ? code : 'VALIDATION_FAILED';
+  const messages = VALIDATION_MESSAGES[knownCode]!;
+  return override ?? messages[Object.hasOwn(messages, locale) ? locale : 'en'];
 }
 
 /**

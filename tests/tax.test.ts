@@ -32,6 +32,35 @@ describe('Tax Module', () => {
     expect(isValidVAT('invalid')).toBe(false);
   });
 
+  it.each(['0-0-0-0-0-0-0-0-0', '123-456-789', '123456789-', '123456789--7000', '1234-5678-9012'])(
+    'rejects VAT number %s, which has a hyphen in an unsupported position',
+    (value) => {
+      expect(isValidVAT(value)).toBe(false);
+      expect(validateVAT(value).code).toBe('VAT_INVALID');
+    },
+  );
+
+  it.each([
+    ['123456789', '123456789'],
+    ['123456789-7000', '123456789-7000'],
+    ['1234567897000', '123456789-7000'],
+    [' 123 456 789 - 7000 ', '123456789-7000'],
+    ['123456789012', '123456789012'],
+  ])('returns VAT number %s in standard form', (value, expected) => {
+    expect(validateVAT(value).data).toBe(expected);
+  });
+
+  it('rejects negative and fractional numbers', () => {
+    expect(isValidTIN(123456789)).toBe(true);
+    expect(isValidVAT(123456789)).toBe(true);
+    for (const value of [-123456789, 12345678.9]) {
+      expect(isValidTIN(value)).toBe(false);
+      expect(validateTIN(value).code).toBe('TIN_INVALID');
+      expect(isValidVAT(value)).toBe(false);
+      expect(validateVAT(value).code).toBe('VAT_INVALID');
+    }
+  });
+
   it('returns structured validation result', () => {
     expect(validateTIN('123456789').isValid).toBe(true);
     expect(validateTIN('').isValid).toBe(false);

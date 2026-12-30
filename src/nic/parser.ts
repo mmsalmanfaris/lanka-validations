@@ -72,7 +72,11 @@ export type NicFailure =
  * Shared by `parseNic` and `validateNic`; not part of the public API.
  */
 export function decodeNic(rawNic: unknown, options?: NicOptions): NicInfo | NicFailure {
-  const cleaned = cleanString(rawNic).toUpperCase();
+  return decodeCleanNic(cleanString(rawNic).toUpperCase(), options);
+}
+
+/** `decodeNic` for text that is already trimmed and in upper case. */
+export function decodeCleanNic(cleaned: string, options?: NicOptions): NicInfo | NicFailure {
   if (!cleaned) return { code: 'NIC_REQUIRED' };
 
   let format: NicFormat;

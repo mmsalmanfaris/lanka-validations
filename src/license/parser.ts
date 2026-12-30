@@ -1,5 +1,5 @@
-import { cleanString } from '../common/utils';
-import { parseNic } from '../nic/parser';
+import { cleanIdentifier } from '../common/identifier';
+import { decodeCleanNic } from '../nic/parser';
 import type { DrivingLicenseInfo } from './types';
 
 /**
@@ -17,8 +17,21 @@ import type { DrivingLicenseInfo } from './types';
  * ```
  */
 export function parseDrivingLicense(rawLicense: unknown): DrivingLicenseInfo | null {
-  const cleaned = cleanString(rawLicense).toUpperCase().replace(/[\s-]/g, '');
-  if (!cleaned) return null;
+  const result = decodeDrivingLicense(rawLicense);
+  return typeof result === 'string' ? null : result;
+}
+
+/** Error code for a driving licence number that is invalid. */
+export type LicenseFailureCode = 'LICENSE_REQUIRED' | 'LICENSE_INVALID';
+
+/**
+ * Parses a driving licence number in a single pass, returning its details or an error code.
+ * Shared by `parseDrivingLicense` and `validateDrivingLicense`; not part of the public API.
+ */
+export function decodeDrivingLicense(rawLicense: unknown): DrivingLicenseInfo | LicenseFailureCode {
+  const text = cleanIdentifier(rawLicense);
+  if (!text) return 'LICENSE_REQUIRED';
+  const cleaned = text.toUpperCase().replace(/[\s-]/g, '');
 
   // Check DMT B format: B + 7 digits
   if (/^B\d{7}$/.test(cleaned)) {
@@ -39,8 +52,8 @@ export function parseDrivingLicense(rawLicense: unknown): DrivingLicenseInfo | n
   }
 
   // Check NIC-based driving license (common on new DMT smart cards)
-  const nicInfo = parseNic(cleaned);
-  if (nicInfo) {
+  const nicInfo = decodeCleanNic(cleaned);
+  if (!('code' in nicInfo)) {
     return {
       license: nicInfo.nic,
       format: 'nic_based',
@@ -49,5 +62,5 @@ export function parseDrivingLicense(rawLicense: unknown): DrivingLicenseInfo | n
     };
   }
 
-  return null;
+  return 'LICENSE_INVALID';
 }

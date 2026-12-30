@@ -1,4 +1,4 @@
-import { cleanString } from '../common/utils';
+import { cleanIdentifier } from '../common/identifier';
 import {
   AREA_CODES,
   FIXED_OPERATOR_DIGITS,
@@ -20,7 +20,7 @@ import type { PhoneInfo } from './types';
  * ```
  */
 export function normalizePhoneNumber(raw: unknown): string {
-  let cleaned = cleanString(raw).replace(/[\s\-()./]/g, '');
+  let cleaned = cleanIdentifier(raw).replace(/[\s\-()./]/g, '');
   if (!/^\+?[0-9]+$/.test(cleaned)) return '';
 
   if (cleaned.startsWith('+94')) {
@@ -63,7 +63,7 @@ export type PhoneFailureCode = 'PHONE_REQUIRED' | 'PHONE_UNSUPPORTED' | 'PHONE_I
  * Shared by `parsePhone` and `validatePhone`; not part of the public API.
  */
 export function decodePhone(rawPhone: unknown): PhoneInfo | PhoneFailureCode {
-  const raw = cleanString(rawPhone);
+  const raw = cleanIdentifier(rawPhone);
   if (!raw) return 'PHONE_REQUIRED';
 
   // Check short codes first (119, 1990, etc.)

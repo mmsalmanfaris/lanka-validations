@@ -57,5 +57,7 @@ describe('Passport Module', () => {
     expect(validatePassport('N1234567').isValid).toBe(true);
     expect(validatePassport('').isValid).toBe(false);
     expect(validatePassport('').code).toBe('PASSPORT_REQUIRED');
+    expect(validatePassport(' - ').code).toBe('PASSPORT_INVALID');
+    expect(validatePassport('invalid').code).toBe('PASSPORT_INVALID');
   });
 });

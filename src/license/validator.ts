@@ -1,7 +1,7 @@
 import { cleanString, createFailure, createSuccess } from '../common/utils';
 import type { ValidationResult } from '../common/types';
 import { DMT_LICENSE_CATEGORIES } from './constants';
-import { parseDrivingLicense } from './parser';
+import { decodeDrivingLicense, parseDrivingLicense } from './parser';
 import type { DrivingLicenseInfo, LicenseCategoryInfo } from './types';
 
 /**
@@ -81,18 +81,16 @@ export function getAllLicenseCategories(): LicenseCategoryInfo[] {
  * ```
  */
 export function validateDrivingLicense(license: unknown): ValidationResult<DrivingLicenseInfo> {
-  const cleaned = cleanString(license);
-  if (!cleaned) {
-    return createFailure('Driving license number is required.', 'LICENSE_REQUIRED');
-  }
+  const result = decodeDrivingLicense(license);
+  if (typeof result !== 'string') return createSuccess(result);
 
-  const info = parseDrivingLicense(cleaned);
-  if (!info) {
-    return createFailure(
-      'Invalid Sri Lankan driving license number. Expected format: B1234567 or valid NIC number.',
-      'LICENSE_INVALID',
-    );
+  switch (result) {
+    case 'LICENSE_REQUIRED':
+      return createFailure('Driving license number is required.', result);
+    case 'LICENSE_INVALID':
+      return createFailure(
+        'Invalid Sri Lankan driving license number. Expected format: B1234567 or valid NIC number.',
+        result,
+      );
   }
-
-  return createSuccess(info);
 }

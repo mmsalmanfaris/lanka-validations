@@ -1,3 +1,4 @@
+import { cleanIdentifier } from '../common/identifier';
 import { cleanString, createFailure, createSuccess, padZero } from '../common/utils';
 import type { ValidationResult } from '../common/types';
 import { CBSL_BANKS } from './data';
@@ -23,7 +24,7 @@ export function isValidBankCode(code: unknown): boolean {
  *  Distinguishes malformed four-digit input from an unsupported CBSL code.
  *
  * @param code - Four-digit CBSL bank code, as text or a number.
- * @returns `{ isValid: true, data }` with a copy of the bank, or a failure with code `BANK_CODE_INVALID` or `BANK_CODE_UNSUPPORTED`.
+ * @returns `{ isValid: true, data }` with a copy of the bank, or a failure with code `BANK_CODE_INVALID_FORMAT` or `BANK_CODE_UNSUPPORTED`.
  *
  * @example
  * ```ts
@@ -55,7 +56,7 @@ export function validateBankCode(code: unknown): ValidationResult<BankInfo> {
  * @example
  * ```ts
  * getBankByCode('7010')?.name; // 'Bank of Ceylon'
- * getBankByCode(7278)?.shortName; // 'NDB'
+ * getBankByCode(7278)?.shortName; // 'SAMPATH'
  * ```
  */
 export function getBankByCode(code: unknown): BankInfo | null {
@@ -106,7 +107,7 @@ export function isValidBranchCode(code: unknown): boolean {
  * Validates Sri Lankan bank account number format.
  * Must be numeric and between 6 to 18 digits.
  *
- * @param acc - Account number. Spaces and hyphens are ignored.
+ * @param acc - Account number, preferably as text. Spaces and hyphens are ignored. Numbers lose leading zeros and are rejected when negative, fractional, or above `Number.MAX_SAFE_INTEGER`.
  * @returns `true` if the account number is numeric and of an accepted length.
  *
  * @example
@@ -116,14 +117,14 @@ export function isValidBranchCode(code: unknown): boolean {
  * ```
  */
 export function isValidBankAccountNumber(acc: unknown): boolean {
-  const cleaned = cleanString(acc).replace(/[\s-]/g, '');
+  const cleaned = cleanIdentifier(acc).replace(/[\s-]/g, '');
   return /^\d{6,18}$/.test(cleaned);
 }
 
 /**
  * Validates a bank account number returning detailed ValidationResult.
  *
- * @param acc - Account number. Spaces and hyphens are ignored.
+ * @param acc - Account number, preferably as text. Spaces and hyphens are ignored. Numbers lose leading zeros and are rejected when negative, fractional, or above `Number.MAX_SAFE_INTEGER`.
  * @param bankCode - Optional CBSL bank code to validate and include.
  * @param branchCode - Optional three-digit branch code to validate and include.
  * @returns `{ isValid: true, data }` with the account, bank, and branch, or `{ isValid: false, error, errors, code }`.
@@ -143,7 +144,7 @@ export function validateBankAccount(
   bank?: BankInfo | undefined;
   branchCode?: string | undefined;
 }> {
-  const cleaned = cleanString(acc).replace(/[\s-]/g, '');
+  const cleaned = cleanIdentifier(acc).replace(/[\s-]/g, '');
 
   if (!cleaned) {
     return createFailure('Bank account number is required.', 'BANK_ACC_REQUIRED');
