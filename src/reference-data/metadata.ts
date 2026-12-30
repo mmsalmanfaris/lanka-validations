@@ -172,14 +172,15 @@ export const REFERENCE_DATA_METADATA: Readonly<Record<ReferenceTableId, Referenc
     NIC_FORMAT: {
       table: 'NIC_FORMAT',
       version: '2019-10-14',
-      lastVerified: '2026-10-20',
+      lastVerified: '2026-12-30',
       coverage:
-        'The official SLIN layout: birth year, ordinal birth day of the year, daily serial number, check digit, and identity-card version.',
+        'The official SLIN layout: birth year, birth day of the year, daily serial number, check digit, and identity-card version.',
       provenance:
-        'The Schedule to Gazette Extraordinary No. 2145/05 defines DDD as the holder’s “Birth day of the year”.',
+        'The Schedule to Gazette Extraordinary No. 2145/05 defines DDD as the holder’s “Birth day of the year”. February counts as 29 days in every year, which was checked against the numbers and birth dates in Gazette Extraordinary No. 2520/02: it fits 107 of the 112 numbers of people born after February in a common year.',
       sources: [nicFormatGazette],
       limitations: [
-        'The Gazette does not separately illustrate day 060. Its common-year mapping to 1 March follows the ordinary ordinal-day meaning of “Birth day of the year”.',
+        'No DRP publication was found that states how days are counted in a common year.',
+        'Day 060 has no date in a common year. It is read as 28 February.',
         'The Gazette does not document every legacy validation rule used by older NIC cards.',
       ],
       updateProcess: [

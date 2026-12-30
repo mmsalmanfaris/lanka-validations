@@ -13,10 +13,6 @@ you stored bank codes.
 
 ### Breaking changes
 
-- NIC day-of-year decoding now follows the ordinal “Birth day of the year” field
-  defined by Gazette Extraordinary No. 2145/05. Day `060` now resolves to 1 March
-  in a common year instead of 28 February, dates after February no longer use a
-  fixed 366-day table, and day `366` is rejected in a common year.
 - **Bank codes are corrected.** In 1.0.0 to 2.1.0, 22 of the 29 banks had the wrong CBSL
   code: `7135` returned Sampath Bank but is People's Bank. The table now follows the
   CBSL ITRS Bank Reference Manual.
@@ -71,6 +67,8 @@ you stored bank codes.
 - Short codes `117` (Disaster Management Centre), `1907` (Ministry of Health), `1935`
   (Central Bank), and `1977` (Consumer Affairs Authority).
 - Cities for postal codes `10107`, `10220`, `10400`, `11600`, `12400`, and `42400`.
+- `getReferenceDataMetadata('NIC_FORMAT')` gives the source of the NIC layout and of the
+  rule for decoding birthdays.
 
 ### Fixed
 

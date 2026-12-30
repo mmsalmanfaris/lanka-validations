@@ -619,7 +619,7 @@ Full generated documentation for every export: **https://mmsalmanfaris.github.io
 
 **Reference data** is deeply frozen; getters such as `getBankByCode` and `getProvinces` return copies you can change safely.
 
-**NIC day 060** is treated as an ordinal day of the birth year: 1 March in a common year and 29 February in a leap year. This follows the official SLIN field definition in Gazette Extraordinary No. 2145/05. The Gazette does not separately illustrate the common-year edge case.
+**NIC birthdays** are decoded with February counted as 29 days in every year, so 1 March is always day 061. Decoders that use the real day of the year are one day late for people born after February in a common year. Day 060 has no date in a common year and is read as 28 February.
 
 ---
 
@@ -647,7 +647,7 @@ Reference tables are bundled at build time and do not update on their own. `getR
 | Short codes | TRCSL: [3-digit](https://www.trc.gov.lk/content/files/numbering/3-digit%20Short%20Codes.pdf) and [19XX](https://www.trc.gov.lk/content/files/numbering/4-digit%20Short%20Codes%2019XX%20Range.pdf) short codes | 2026-12-30 | A curated subset |
 | Driving licence classes | [Department of Motor Traffic: Driving licence vehicle classes](https://dmt.gov.lk/index.php?Itemid=163&id=46&lang=ta&option=com_content&view=article) | 2026-10-12 | DMT classes, descriptions, and minimum ages used by this package |
 | Vehicle plate provinces | [Department of Motor Traffic: Vehicle Information Service](https://eservices.motortraffic.gov.lk/VehicleInfo/home) | 2026-10-12 | Nine province prefixes; historical plate formats are best-effort |
-| NIC / SLIN format | [Gazette Extraordinary No. 2145/05: Electronic Transaction (Sri Lanka Identification Number) Regulation](https://www.documents.gov.lk/view/extra-gazettes/2019/10/2145-05_E.pdf) | 2026-10-20 | The Schedule defines `DDD` as “Birth day of the year.” It is decoded as an ordinal Gregorian day: common-year day 060 is 1 March, leap-year day 060 is 29 February, and common-year day 366 is invalid. The Gazette does not separately illustrate day 060. |
+| NIC / SLIN format | [Gazette Extraordinary No. 2145/05: Electronic Transaction (Sri Lanka Identification Number) Regulation](https://www.documents.gov.lk/view/extra-gazettes/2019/10/2145-05_E.pdf) | 2026-12-30 | The Schedule defines `DDD` as “Birth day of the year” without saying how common years are counted. February counts as 29 days in every year, which was checked against the numbers and birth dates in Gazette Extraordinary No. 2520/02 |
 | TIN / VAT | [IRD: Taxpayer registration guidelines](https://www.ird.gov.lk/en/Shared%20Documents/TPR_Guidelines_1.1_E.pdf) | 2026-10-14 | Digit-pattern checks only; an NIC is not accepted as a TIN |
 
 Found an outdated entry? Please [open an issue](https://github.com/mmsalmanfaris/lanka-validations/issues) with a link to the current official source.
@@ -690,7 +690,7 @@ Each bundled table (provinces, districts, bank codes, postal prefixes, phone pre
 
 ### How do I upgrade from 2.x to 3.x?
 
-3.0.0 corrects the CBSL codes of 22 banks. If you stored bank codes that came from this library, convert them with the table in the [changelog](CHANGELOG.md). It also decodes NIC birth days as ordinal days of the year, and rejects numbers that cannot hold an identifier exactly, misplaced hyphens in VAT numbers, and invalid `min` and `max` amounts. The changelog lists every breaking change.
+3.0.0 corrects the CBSL codes of 22 banks. If you stored bank codes that came from this library, convert them with the table in the [changelog](CHANGELOG.md). It also rejects numbers that cannot hold an identifier exactly, misplaced hyphens in VAT numbers, and invalid `min` and `max` amounts. The changelog lists every breaking change.
 
 ### How do I upgrade from 1.x to 2.x?
 
