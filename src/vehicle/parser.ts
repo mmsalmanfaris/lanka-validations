@@ -21,8 +21,20 @@ import type { VehiclePlateInfo } from './types';
  * ```
  */
 export function parseVehiclePlate(rawPlate: unknown): VehiclePlateInfo | null {
+  const result = decodeVehiclePlate(rawPlate);
+  return typeof result === 'string' ? null : result;
+}
+
+/** Error code for a vehicle plate that is invalid. */
+export type PlateFailureCode = 'PLATE_REQUIRED' | 'PLATE_INVALID';
+
+/**
+ * Parses a vehicle plate in a single pass, returning its details or an error code.
+ * Shared by `parseVehiclePlate` and `validateVehiclePlate`; not part of the public API.
+ */
+export function decodeVehiclePlate(rawPlate: unknown): VehiclePlateInfo | PlateFailureCode {
   const cleaned = cleanString(rawPlate).toUpperCase().replace(/\s+/g, ' ');
-  if (!cleaned) return null;
+  if (!cleaned) return 'PLATE_REQUIRED';
 
   // 1. Sri Series (1956 - 2000): e.g. "14 SRI 1234", "14 ශ්‍රී 1234", "14-SRI-1234"
   const sriMatch = cleaned.match(/^(\d{1,2})[\s_-]*(?:SRI|ශ්‍රී|ශ්රී)[\s_-]*(\d{4})$/i);
@@ -75,7 +87,7 @@ export function parseVehiclePlate(rawPlate: unknown): VehiclePlateInfo | null {
     const provinceCode = modernEnglishMatch[1] ?? null;
     const series = modernEnglishMatch[2]!;
     const number = modernEnglishMatch[3]!;
-    const provinceName = provinceCode ? (VEHICLE_PROVINCES[provinceCode] ?? null) : null;
+    const provinceName = provinceCode ? VEHICLE_PROVINCES[provinceCode]! : null;
     const formatted = provinceCode ? `${provinceCode} ${series}-${number}` : `${series}-${number}`;
 
     return {
@@ -97,7 +109,7 @@ export function parseVehiclePlate(rawPlate: unknown): VehiclePlateInfo | null {
     const provinceCode = modernNumericMatch[1] ?? null;
     const series = modernNumericMatch[2]!;
     const number = modernNumericMatch[3]!;
-    const provinceName = provinceCode ? (VEHICLE_PROVINCES[provinceCode] ?? null) : null;
+    const provinceName = provinceCode ? VEHICLE_PROVINCES[provinceCode]! : null;
     const formatted = provinceCode ? `${provinceCode} ${series}-${number}` : `${series}-${number}`;
 
     return {
@@ -127,5 +139,5 @@ export function parseVehiclePlate(rawPlate: unknown): VehiclePlateInfo | null {
     };
   }
 
-  return null;
+  return 'PLATE_INVALID';
 }

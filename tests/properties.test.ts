@@ -151,6 +151,83 @@ describe('property: input bounds', () => {
   });
 });
 
+describe('property: cleaning', () => {
+  it('cleaning text twice changes nothing', () => {
+    const messy = fc.string({
+      unit: fc.constantFrom(' ', '\t', '\u200B', '\uFEFF', '\u00A0', '-', '1', 'V'),
+    });
+    fc.assert(
+      fc.property(messy, (text) => {
+        const cleaned = lib.cleanString(text);
+        expect(lib.cleanString(cleaned)).toBe(cleaned);
+        expect(cleaned).toBe(cleaned.trim());
+      }),
+    );
+  });
+});
+
+describe('property: identifiers given as numbers', () => {
+  const validators = [
+    lib.isValidPhone,
+    lib.isValidDrivingLicense,
+    lib.isValidBankAccountNumber,
+    lib.isValidTIN,
+    lib.isValidVAT,
+    lib.isValidNic,
+  ];
+
+  it('are rejected when negative, fractional, or too large to be exact', () => {
+    const unusable = fc.oneof(
+      fc.integer({ max: -1 }),
+      fc.double({ noNaN: true }).filter((value) => !Number.isSafeInteger(value)),
+    );
+    fc.assert(
+      fc.property(unusable, (value) => {
+        for (const isValid of validators) expect(isValid(value)).toBe(false);
+      }),
+    );
+  });
+
+  it('otherwise match the same digits given as text', () => {
+    fc.assert(
+      fc.property(fc.maxSafeNat(), (value) => {
+        for (const isValid of validators) expect(isValid(value)).toBe(isValid(String(value)));
+      }),
+    );
+  });
+});
+
+describe('property: VAT layouts', () => {
+  const digits = (length: number) =>
+    fc.string({ unit: fc.constantFrom(...'0123456789'), minLength: length, maxLength: length });
+  const vat = fc.oneof(
+    digits(9),
+    digits(12),
+    digits(9).map((number) => `${number}7000`),
+  );
+
+  it('accepts a hyphen only before the 7000 suffix', () => {
+    fc.assert(
+      fc.property(vat, fc.nat(13), (number, position) => {
+        const hyphenated = `${number.slice(0, position)}-${number.slice(position)}`;
+        const supported = number.length === 13 && position === 9;
+        expect(lib.isValidVAT(number)).toBe(true);
+        expect(lib.isValidVAT(hyphenated)).toBe(supported);
+      }),
+    );
+  });
+
+  it('returns a standard form that validates to itself', () => {
+    fc.assert(
+      fc.property(vat, (number) => {
+        const standard = lib.validateVAT(number).data!;
+        expect(standard.replace('-', '')).toBe(number);
+        expect(lib.validateVAT(standard).data).toBe(standard);
+      }),
+    );
+  });
+});
+
 describe('property: NIC conversion', () => {
   const oldNic = fc
     .tuple(
@@ -195,10 +272,29 @@ describe('property: currency', () => {
   });
 
   it('formatted amounts parse back to the same value', () => {
+    const cents = fc.integer({ min: -99_999_999_999, max: 99_999_999_999 });
+    const symbolPosition = fc.constantFrom('prefix', 'suffix');
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 99_999_999_999 }), fc.boolean(), (cents, lakh) => {
-        const amount = cents / 100;
-        expect(lib.parseLKR(lib.formatLKR(amount, { lakhScale: lakh }))).toBeCloseTo(amount, 2);
+      fc.property(cents, fc.boolean(), symbolPosition, (value, lakhScale, position) => {
+        const formatted = lib.formatLKR(value / 100, { lakhScale, symbolPosition: position });
+        expect(lib.parseLKR(formatted)).toBe(value / 100);
+        expect(lib.parseLKRMinorUnits(formatted, { allowNegative: true })).toBe(BigInt(value));
+      }),
+    );
+  });
+
+  it('formatting rounds exactly like the minor-unit parser', () => {
+    // Every value has a plain decimal form, which the exact parser needs.
+    const amount = fc
+      .double({ min: -lib.MAX_LKR_AMOUNT / 2, max: lib.MAX_LKR_AMOUNT / 2, noNaN: true })
+      .filter((value) => !String(value).includes('e'));
+    fc.assert(
+      fc.property(amount, (value) => {
+        const exact = lib.parseLKRMinorUnits(String(value), {
+          allowNegative: true,
+          excessDecimals: 'round',
+        });
+        expect(lib.parseLKRMinorUnits(lib.formatLKR(value), { allowNegative: true })).toBe(exact);
       }),
     );
   });

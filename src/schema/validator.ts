@@ -31,8 +31,12 @@ export type SchemaDefinition = Record<
   string,
   ValidatorRule<unknown> | readonly ValidatorRule<unknown>[]
 >;
-type RuleData<R> =
-  R extends ValidatorRule<infer T> ? T : R extends readonly ValidatorRule<infer T>[] ? T : unknown;
+/** Check-only rules are typed `never`, so they do not widen the type parsed by the other rules of a field. */
+type RuleData<R> = R extends ValidatorRule<infer T> | readonly ValidatorRule<infer T>[]
+  ? [T] extends [never]
+    ? unknown
+    : T
+  : unknown;
 /** Parsed output type of a schema: each field typed by the data its rules return. */
 export type InferSchemaOutput<S extends SchemaDefinition> = { [K in keyof S]: RuleData<S[K]> };
 
@@ -200,11 +204,11 @@ function isEmpty(value: unknown): boolean {
 
 /** Ready-made {@link ValidatorRule}s for each validator in this package. */
 export const rules = {
-  /** Fails with code `REQUIRED` when the value is `undefined`, `null`, or a blank string. */
+  /** Fails with code `REQUIRED` when the value is `undefined`, `null`, or a blank string. Keeps the value parsed by other rules. */
   required:
-    (message = 'This field is required.'): ValidatorRule<unknown> =>
+    (message = 'This field is required.'): ValidatorRule<never> =>
     (value) =>
-      isEmpty(value) ? createFailure(message, 'REQUIRED') : createSuccess(value),
+      isEmpty(value) ? createFailure(message, 'REQUIRED') : true,
   /** Passes `undefined` and empty strings; otherwise applies `rule`. */
   optional:
     <T>(rule: ValidatorRule<T>): ValidatorRule<T | undefined> =>
@@ -267,22 +271,22 @@ export const rules = {
   tin: (): ValidatorRule<string> => (value) => validateTIN(value),
   /** VAT registration number format. */
   vat: (): ValidatorRule<string> => (value) => validateVAT(value),
-  /** Fails when the date of birth does not match the NIC in `nicFieldName`. Passes when either value is missing. */
+  /** Fails when the date of birth does not match the NIC in `nicFieldName`. Passes when either value is missing. Keeps the value parsed by other rules. */
   matchesNicDob:
-    (nicFieldName = 'nic'): ValidatorRule<unknown> =>
+    (nicFieldName = 'nic'): ValidatorRule<never> =>
     (value, data) => {
-      if (!data || !value || !data[nicFieldName]) return createSuccess(value);
+      if (!data || !value || !data[nicFieldName]) return true;
       return matchesNicDob(value, data[nicFieldName])
-        ? createSuccess(value)
+        ? true
         : createFailure('Date of Birth does not match NIC', 'DOB_NIC_MISMATCH');
     },
-  /** Fails when the gender does not match the NIC in `nicFieldName`. Passes when either value is missing. */
+  /** Fails when the gender does not match the NIC in `nicFieldName`. Passes when either value is missing. Keeps the value parsed by other rules. */
   matchesNicGender:
-    (nicFieldName = 'nic'): ValidatorRule<unknown> =>
+    (nicFieldName = 'nic'): ValidatorRule<never> =>
     (value, data) => {
-      if (!data || !value || !data[nicFieldName]) return createSuccess(value);
+      if (!data || !value || !data[nicFieldName]) return true;
       return matchesNicGender(value, data[nicFieldName])
-        ? createSuccess(value)
+        ? true
         : createFailure('Gender does not match NIC', 'GENDER_NIC_MISMATCH');
     },
 };

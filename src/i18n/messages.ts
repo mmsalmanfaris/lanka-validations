@@ -142,6 +142,11 @@ export const VALIDATION_MESSAGES: Readonly<Record<string, Readonly<ValidationMes
       si: 'අගය උපරිමය ඉක්මවයි.',
       ta: 'தொகை அதிகபட்சத்தை மீறுகிறது.',
     },
+    CURRENCY_INVALID_OPTIONS: {
+      en: 'Currency validation options are invalid.',
+      si: 'වලංගුකරණ විකල්ප වලංගු නොවේ.',
+      ta: 'சரிபார்ப்பு விருப்பங்கள் செல்லுபடியாகாது.',
+    },
     CURRENCY_EXCESS_DECIMALS: {
       en: 'Amount has too many decimal places.',
       si: 'අගයට දශම ස්ථාන වැඩියි.',

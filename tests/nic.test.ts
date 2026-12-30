@@ -8,9 +8,22 @@ import {
   isValidOldNic,
   parseNic,
   validateNic,
+  parseNicDayOfYear,
 } from '../src/nic';
 
 describe('NIC Module', () => {
+  describe('ordinal day-of-year parsing', () => {
+    it('maps day 060 according to whether the birth year is a leap year', () => {
+      expect(parseNicDayOfYear(2001, 60)).toEqual({ month: 3, day: 1 });
+      expect(parseNicDayOfYear(2000, 60)).toEqual({ month: 2, day: 29 });
+    });
+
+    it('rejects day 366 in a common year', () => {
+      expect(parseNicDayOfYear(2001, 366)).toBeNull();
+      expect(parseNicDayOfYear(2000, 366)).toEqual({ month: 12, day: 31 });
+    });
+  });
+
   describe('Old NIC (9 digits + V/X)', () => {
     it('validates a male old NIC', () => {
       // 921234567V -> Year 1992, Day 123 (May 2)
@@ -78,6 +91,11 @@ describe('NIC Module', () => {
       expect(convertOldToNewNic('856234567X')).toBe('198562304567');
     });
 
+    it('returns null when the old NIC is invalid or already in the new format', () => {
+      expect(convertOldToNewNic('invalid')).toBeNull();
+      expect(convertOldToNewNic('199212304567')).toBeNull();
+    });
+
     it('converts new NIC back to old NIC for 1900s births with 0-prefixed serial', () => {
       expect(convertNewToOldNic('199212304567')).toBe('921234567V');
       expect(convertNewToOldNic('199212304567', { isVoter: false })).toBe('921234567X');
@@ -93,6 +111,15 @@ describe('NIC Module', () => {
       expect(formatNic('921234567v')).toBe('921234567V');
       expect(formatNic('921234567v', 'spaced-old')).toBe('92123 456 7V');
       expect(formatNic('199212304567', 'spaced-new')).toBe('1992 123 0456 7');
+    });
+
+    it('formats a new NIC in the old format when one exists', () => {
+      expect(formatNic('199212304567', 'old')).toBe('921234567V');
+      expect(formatNic('200162301234', 'old')).toBeNull();
+    });
+
+    it('returns null for an invalid NIC', () => {
+      expect(formatNic('12345')).toBeNull();
     });
   });
 

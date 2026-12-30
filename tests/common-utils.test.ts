@@ -19,6 +19,11 @@ describe('common utilities', () => {
     expect(cleanString(Number.NaN)).toBe('');
   });
 
+  it('cleanString trims spaces hidden behind zero-width characters', () => {
+    expect(cleanString('\u200B 921234567V \uFEFF')).toBe('921234567V');
+    expect(cleanString(' \u200B ')).toBe('');
+  });
+
   it('isValidCalendarDate accepts real dates, including leap days', () => {
     expect(isValidCalendarDate(2024, 2, 29)).toBe(true);
     expect(isValidCalendarDate(2000, 2, 29)).toBe(true);

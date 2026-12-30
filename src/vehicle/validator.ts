@@ -1,6 +1,6 @@
-import { cleanString, createFailure, createSuccess } from '../common/utils';
+import { createFailure, createSuccess } from '../common/utils';
 import type { ValidationResult } from '../common/types';
-import { parseVehiclePlate } from './parser';
+import { decodeVehiclePlate, parseVehiclePlate } from './parser';
 import type { VehiclePlateInfo } from './types';
 
 /**
@@ -47,18 +47,16 @@ export function formatVehiclePlate(plate: unknown): string | null {
  * ```
  */
 export function validateVehiclePlate(plate: unknown): ValidationResult<VehiclePlateInfo> {
-  const cleaned = cleanString(plate);
-  if (!cleaned) {
-    return createFailure('Vehicle plate number is required.', 'PLATE_REQUIRED');
-  }
+  const result = decodeVehiclePlate(plate);
+  if (typeof result !== 'string') return createSuccess(result);
 
-  const info = parseVehiclePlate(cleaned);
-  if (!info) {
-    return createFailure(
-      'Invalid Sri Lankan vehicle number plate. Expected format e.g. "WP CAB-1234", "CAB-1234", or "14 Sri 1234".',
-      'PLATE_INVALID',
-    );
+  switch (result) {
+    case 'PLATE_REQUIRED':
+      return createFailure('Vehicle plate number is required.', result);
+    case 'PLATE_INVALID':
+      return createFailure(
+        'Invalid Sri Lankan vehicle number plate. Expected format e.g. "WP CAB-1234", "CAB-1234", or "14 Sri 1234".',
+        result,
+      );
   }
-
-  return createSuccess(info);
 }

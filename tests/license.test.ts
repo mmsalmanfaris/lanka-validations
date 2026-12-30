@@ -54,4 +54,19 @@ describe('Driving License Module', () => {
     expect(validateDrivingLicense('').isValid).toBe(false);
     expect(validateDrivingLicense('').code).toBe('LICENSE_REQUIRED');
   });
+
+  it('reports separators without a number as malformed, not missing', () => {
+    expect(validateDrivingLicense(' - ').code).toBe('LICENSE_INVALID');
+    expect(validateDrivingLicense('invalid').code).toBe('LICENSE_INVALID');
+  });
+
+  it('accepts whole numbers but not negative ones', () => {
+    expect(isValidDrivingLicense(1234567)).toBe(true);
+    expect(validateDrivingLicense(-1234567).code).toBe('LICENSE_INVALID');
+  });
+
+  it('returns null when parsing an empty license number', () => {
+    expect(parseDrivingLicense('')).toBeNull();
+    expect(parseDrivingLicense(' - ')).toBeNull();
+  });
 });

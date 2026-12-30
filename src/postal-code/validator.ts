@@ -1,6 +1,6 @@
 import { cleanString, createFailure, createSuccess, padZero } from '../common/utils';
 import type { ValidationResult } from '../common/types';
-import { MAJOR_CITIES, POSTAL_PREFIXES } from './data';
+import { MAJOR_CITIES, POSTAL_PREFIXES, type PrefixMapping } from './data';
 import type { PostalCodeInfo } from './types';
 
 /**
@@ -25,11 +25,16 @@ export function normalizePostalCode(input: unknown): string | null {
   const cleaned = cleanString(input);
   if (!/^[0-9]{1,5}$/.test(cleaned)) return null;
 
-  if (cleaned.length <= 5) {
-    return cleaned.padStart(5, '0');
-  }
+  return cleaned.padStart(5, '0');
+}
 
-  return null;
+/** Finds the longest prefix in `POSTAL_PREFIXES` that matches a five-digit code. */
+function findPrefix(code: string): PrefixMapping | undefined {
+  for (let length = code.length; length >= 2; length--) {
+    const mapping = POSTAL_PREFIXES[code.slice(0, length)];
+    if (mapping) return mapping;
+  }
+  return undefined;
 }
 
 /**
@@ -49,8 +54,7 @@ export function lookupPostalCode(code: unknown): PostalCodeInfo | null {
   const normalized = normalizePostalCode(code);
   if (!normalized) return null;
 
-  const prefix = normalized.slice(0, 2);
-  const mapping = POSTAL_PREFIXES[prefix];
+  const mapping = findPrefix(normalized);
   if (!mapping) return null;
 
   const primaryCity = MAJOR_CITIES[normalized];
@@ -91,21 +95,18 @@ export function isValidPostalCode(code: unknown): boolean {
  * ```
  */
 export function validatePostalCode(code: unknown): ValidationResult<PostalCodeInfo> {
-  const normalized = normalizePostalCode(code);
-  if (!normalized) {
+  const info = lookupPostalCode(code);
+  if (info) return createSuccess(info);
+
+  if (!normalizePostalCode(code)) {
     return createFailure(
       'Invalid postal code format. Expected a 5-digit code (e.g. "00100", "20000").',
       'POSTAL_CODE_INVALID_FORMAT',
     );
   }
 
-  const info = lookupPostalCode(normalized);
-  if (!info) {
-    return createFailure(
-      'Postal code is not within the bundled Sri Lankan postal district ranges.',
-      'POSTAL_CODE_OUT_OF_RANGE',
-    );
-  }
-
-  return createSuccess(info);
+  return createFailure(
+    'Postal code is not within the bundled Sri Lankan postal district ranges.',
+    'POSTAL_CODE_OUT_OF_RANGE',
+  );
 }

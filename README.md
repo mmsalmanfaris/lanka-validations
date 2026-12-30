@@ -403,7 +403,7 @@ console.log(location?.primaryCity); // 'Colombo 01 (Fort)'
 
 ### 10. Central Bank (CBSL) Bank and Branch Codes
 
-Contains all 28+ licensed commercial and specialized banks registered with the Central Bank of Sri Lanka.
+Contains 29 licensed commercial and specialized banks, with the codes in the Central Bank of Sri Lanka's ITRS Bank Reference Manual. Finance companies are not included.
 
 ```typescript
 import {
@@ -412,11 +412,13 @@ import {
   validateBankAccount,
 } from 'lanka-validations/bank';
 
-isValidBankCode('7010'); // true (Bank of Ceylon - BOC)
-isValidBankCode('7083'); // true (People's Bank)
-isValidBankCode('7056'); // true (Commercial Bank of Ceylon)
-isValidBankCode('7135'); // true (Sampath Bank)
-isValidBankCode('7074'); // true (Hatton National Bank - HNB)
+isValidBankCode('7010'); // true
+isValidBankCode('9999'); // false
+
+getBankByCode('7135')?.name; // "People's Bank"
+getBankByCode('7056')?.name; // 'Commercial Bank of Ceylon'
+getBankByCode('7278')?.name; // 'Sampath Bank'
+getBankByCode('7083')?.name; // 'Hatton National Bank'
 
 const bank = getBankByCode('7010');
 console.log(bank?.name);      // 'Bank of Ceylon'
@@ -439,6 +441,7 @@ import { isValidTIN, isValidVAT } from 'lanka-validations/tax';
 isValidTIN('123456789');      // true (9-digit IRD TIN)
 isValidTIN('921234567V');     // false (an NIC is not a TIN)
 isValidVAT('123456789-7000'); // true (Standard IRD VAT number)
+isValidVAT('123-456-789');    // false (only the 7000 suffix takes a hyphen)
 ```
 
 ---
@@ -598,7 +601,7 @@ Full generated documentation for every export: **https://mmsalmanfaris.github.io
 - Accepts strings and finite numbers. Objects, arrays, booleans, `NaN`, and `Infinity` are rejected without calling their `toString`.
 - Trims whitespace and removes zero-width characters. Strings over **1,024 characters** are rejected, never truncated.
 - Never throws on bad input; `lkrToWords` is the one exception (see below).
-- Pass identifiers as strings to keep leading zeros.
+- Pass identifiers as strings. Numbers lose leading zeros, and are rejected when negative, fractional, or above `Number.MAX_SAFE_INTEGER`.
 
 **Per input:**
 
@@ -608,14 +611,15 @@ Full generated documentation for every export: **https://mmsalmanfaris.github.io
 | Phone | Spaces, `-`, `( )`, `.`, `/`, leading `+94` | `isValidPhone` includes short codes such as `119`; use `isValidContactPhone` or `isValidMobile` to exclude them. |
 | Postal code | 1 to 5 digits, padded to 5 | Checks the district prefix, not exact post-office assignment. |
 | Bank code | 4 digits in the CBSL table | |
-| LKR amount | `1,234,567`, `12,34,567`, `Rs.` before or after, `-` or `( )` for negatives | Returns a JavaScript number. For exact money, use `parseLKRMinorUnits` (cents as `bigint`). |
+| VAT number | `123456789`, `123456789-7000`, `1234567897000`, or 12 digits | `validateVAT` returns the standard form, `123456789-7000`. |
+| LKR amount | `1,234,567`, `12,34,567`, `Rs.` before or after, `-` or `( )` for negatives | Returns a JavaScript number. For exact money, use `parseLKRMinorUnits` (cents as `bigint`). `min` and `max` must be finite and in order. |
 | Amount in words | Any finite amount, rounded to cents | Below 1 trillion rupees in English, 1 billion in Sinhala and Tamil; larger amounts throw `RangeError`. |
 | Date of birth | `YYYY-MM-DD`, `YYYY/MM/DD`, `DD-MM-YYYY`, `DD/MM/YYYY`, or a `Date` | Month names and timestamps are rejected. Ages use the UTC calendar date. |
 | Schema form data | Plain objects | Other input fails with code `SCHEMA_INVALID_ROOT`. Exceptions thrown by your own rules propagate. |
 
 **Reference data** is deeply frozen; getters such as `getBankByCode` and `getProvinces` return copies you can change safely.
 
-**NIC day 060** in a non-leap year maps to 28 February. No official DRP rule has been found yet ([#3](https://github.com/mmsalmanfaris/lanka-validations/issues/3)).
+**NIC day 060** is treated as an ordinal day of the birth year: 1 March in a common year and 29 February in a leap year. This follows the official SLIN field definition in Gazette Extraordinary No. 2145/05. The Gazette does not separately illustrate the common-year edge case.
 
 ---
 
@@ -636,12 +640,14 @@ Reference tables are bundled at build time and do not update on their own. `getR
 | Table | Source | As of | Coverage |
 | --- | --- | --- | --- |
 | Provinces, districts | [Department of Census and Statistics: Census of Population and Housing 2024 preliminary report](https://www.statistics.gov.lk/Resource/en/Population/CPH_2024/Preliminary_Report.pdf) | 2026-10-12 | All 9 provinces and 25 districts, in English, Sinhala, and Tamil |
-| CBSL bank codes | [Central Bank of Sri Lanka: ITRS Bank Reference Manual](https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/about/ITRS_bank_reference_manual_e.pdf) | 2026-10-12 | Institution codes included by this package; verify routing-critical use against current CBSL publications |
-| Postal codes | [Sri Lanka Post: Post Code Book (2022)](https://www.slpost.gov.lk/wp-content/uploads/2022/11/POST-CODE-BOOK-.pdf) | 2026-10-12 | Two-digit prefixes mapped to districts, plus selected major cities; not every delivery office |
-| Mobile prefixes, area codes, short codes | [TRCSL: National Numbering Plan](https://www.trc.gov.lk/pages_e.php?id=121) | 2026-10-12 | Known prefixes and a curated subset of short codes; an unrecognised prefix is not proof a number is unassigned |
+| CBSL bank codes | [Central Bank of Sri Lanka: ITRS Bank Reference Manual](https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/about/ITRS_bank_reference_manual_e.pdf) | 2026-12-30 | 29 licensed banks, without finance companies; verify routing-critical use against current CBSL publications |
+| Postal codes | [Sri Lanka Post: Post Code Book (2022)](https://www.slpost.gov.lk/wp-content/uploads/2022/11/POST-CODE-BOOK-.pdf) | 2026-12-30 | Prefixes that give the district of every code in the book, plus selected major cities; not every delivery office |
+| Mobile prefixes, fixed-line operators | [TRCSL: National Numbering Plan](https://www.trc.gov.lk/pages_e.php?id=121) | 2026-10-12 | Known prefixes; an unrecognised prefix is not proof a number is unassigned |
+| Area codes | [TRCSL: 10-digit Open Numbering System, Annex 1](https://www.trc.gov.lk/content/files/numbering/numberingmanual.pdf) | 2026-12-30 | All geographic area codes in the annex |
+| Short codes | TRCSL: [3-digit](https://www.trc.gov.lk/content/files/numbering/3-digit%20Short%20Codes.pdf) and [19XX](https://www.trc.gov.lk/content/files/numbering/4-digit%20Short%20Codes%2019XX%20Range.pdf) short codes | 2026-12-30 | A curated subset |
 | Driving licence classes | [Department of Motor Traffic: Driving licence vehicle classes](https://dmt.gov.lk/index.php?Itemid=163&id=46&lang=ta&option=com_content&view=article) | 2026-10-12 | DMT classes, descriptions, and minimum ages used by this package |
 | Vehicle plate provinces | [Department of Motor Traffic: Vehicle Information Service](https://eservices.motortraffic.gov.lk/VehicleInfo/home) | 2026-10-12 | Nine province prefixes; historical plate formats are best-effort |
-| NIC format | Public DRP guidance; no official specification found | — | Old (9 digits + V/X) and new (12 digits) formats. Day-of-year uses the 366-day convention; day 060 in a common year maps to 28 February pending DRP confirmation |
+| NIC / SLIN format | [Gazette Extraordinary No. 2145/05: Electronic Transaction (Sri Lanka Identification Number) Regulation](https://www.documents.gov.lk/view/extra-gazettes/2019/10/2145-05_E.pdf) | 2026-10-20 | The Schedule defines `DDD` as “Birth day of the year.” It is decoded as an ordinal Gregorian day: common-year day 060 is 1 March, leap-year day 060 is 29 February, and common-year day 366 is invalid. The Gazette does not separately illustrate day 060. |
 | TIN / VAT | [IRD: Taxpayer registration guidelines](https://www.ird.gov.lk/en/Shared%20Documents/TPR_Guidelines_1.1_E.pdf) | 2026-10-14 | Digit-pattern checks only; an NIC is not accepted as a TIN |
 
 Found an outdated entry? Please [open an issue](https://github.com/mmsalmanfaris/lanka-validations/issues) with a link to the current official source.

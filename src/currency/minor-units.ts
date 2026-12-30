@@ -1,5 +1,6 @@
 import type { ValidationResult } from '../common/types';
 import { cleanString, createFailure, createSuccess } from '../common/utils';
+import { splitAmount, unitsToText } from './amount-text';
 
 /** What {@link validateLKRDecimal} does with more than two decimal places: reject the input, round half up, or truncate. */
 export type ExcessDecimalPolicy = 'reject' | 'round' | 'truncate';
@@ -25,11 +26,6 @@ export interface LkrMinorUnitAmount {
 /** Default maximum absolute amount, in cents, accepted by {@link validateLKRDecimal} (`Number.MAX_SAFE_INTEGER`). */
 export const MAX_LKR_MINOR_UNITS = BigInt(Number.MAX_SAFE_INTEGER);
 
-function formatAbsoluteMinorUnits(value: bigint): string {
-  const digits = value.toString().padStart(3, '0');
-  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
-}
-
 /**
  *  Formats an exact cents value as an ungrouped decimal string.
  *
@@ -43,9 +39,7 @@ function formatAbsoluteMinorUnits(value: bigint): string {
  * ```
  */
 export function formatLKRMinorUnits(minorUnits: bigint): string {
-  const negative = minorUnits < 0n;
-  const absolute = negative ? -minorUnits : minorUnits;
-  return `${negative ? '-' : ''}${formatAbsoluteMinorUnits(absolute)}`;
+  return unitsToText(minorUnits, 2);
 }
 
 /**
@@ -70,41 +64,22 @@ export function validateLKRDecimal(
     return createFailure('Expected a decimal string.', 'CURRENCY_INVALID');
   }
 
-  let value = cleanString(input);
+  const value = cleanString(input);
   if (!value) return createFailure('Currency amount is required.', 'CURRENCY_REQUIRED');
 
-  let negative = false;
-  if (value.startsWith('(') && value.endsWith(')')) {
-    negative = true;
-    value = value.slice(1, -1).trim();
-  } else if (value.startsWith('-')) {
-    negative = true;
-    value = value.slice(1).trim();
-  }
-
-  const prefix = /^(?:Rs\.?|රු\.?|ரூ\.?|LKR)\s*/i;
-  const suffix = /\s*(?:Rs\.?|රු\.?|ரூ\.?|LKR)$/i;
-  if (prefix.test(value)) value = value.replace(prefix, '');
-  else if (suffix.test(value)) value = value.replace(suffix, '');
-
-  const match =
-    /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3})(?:\.([0-9]+))?$/.exec(
-      value,
-    );
-  if (!match) return createFailure('Currency amount is invalid.', 'CURRENCY_INVALID');
+  const parts = splitAmount(value);
+  if (!parts) return createFailure('Currency amount is invalid.', 'CURRENCY_INVALID');
+  const { negative, whole, fraction } = parts;
   if (negative && !options.allowNegative) {
     return createFailure('Negative amounts are not allowed.', 'CURRENCY_NEGATIVE');
   }
 
-  const fraction = match[1] ?? '';
   const policy = options.excessDecimals ?? 'reject';
   if (fraction.length > 2 && policy === 'reject') {
     return createFailure('Amount has more than two decimal places.', 'CURRENCY_EXCESS_DECIMALS');
   }
 
-  const wholeText = value.split('.')[0]!.replace(/,/g, '');
-  let absoluteMinor =
-    BigInt(wholeText) * 100n + BigInt((fraction.slice(0, 2) || '').padEnd(2, '0') || '0');
+  let absoluteMinor = BigInt(whole) * 100n + BigInt(fraction.slice(0, 2).padEnd(2, '0'));
   if (fraction.length > 2 && policy === 'round' && Number(fraction[2]) >= 5) absoluteMinor += 1n;
 
   const max = options.maxMinorUnits ?? MAX_LKR_MINOR_UNITS;
