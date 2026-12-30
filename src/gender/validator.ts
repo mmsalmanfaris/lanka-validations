@@ -10,14 +10,10 @@ function normalizeTerm(str: string): string {
     .toLowerCase();
 }
 
-const MALE_TERMS = new Set(
-  ['male', 'm', 'man', 'boy', 'පිරිමි', 'පුරුෂ', 'ஆண்'].map(normalizeTerm),
-);
+const MALE_TERMS = new Set(['male', 'm', 'man', 'boy', 'පිරිමි', 'පුරුෂ', 'ஆண்'].map(normalizeTerm));
 
 const FEMALE_TERMS = new Set(
-  ['female', 'f', 'woman', 'girl', 'ගැහැණු', 'ගැහැනු', 'ස්ත්‍රී', 'ස්ත්‍රි', 'பெண்'].map(
-    normalizeTerm,
-  ),
+  ['female', 'f', 'woman', 'girl', 'ගැහැණු', 'ගැහැනු', 'ස්ත්‍රී', 'ස්ත්‍රි', 'பெண்'].map(normalizeTerm),
 );
 
 /**
