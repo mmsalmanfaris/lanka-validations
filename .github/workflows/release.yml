@@ -1,14 +1,47 @@
 name: Release
 
+# Publishes the version in package.json when it reaches main and is not on npm yet, then tags the commit.
 on:
   push:
-    tags:
-      - '[0-9]+.[0-9]+.[0-9]+*'
+    branches: [main]
 
 permissions: {}
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.compare.outputs.version }}
+      is-new: ${{ steps.compare.outputs.is-new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for the version on npm
+        id: compare
+        run: |
+          version="$(jq -r .version package.json)"
+          published="$(npm view lanka-validations versions --json)"
+          if jq -e --arg version "$version" 'index($version)' <<< "$published" > /dev/null; then
+            echo "::notice::Version $version is already on npm, so there is nothing to publish."
+            is_new=false
+          else
+            is_new=true
+          fi
+          {
+            echo "version=$version"
+            echo "is-new=$is_new"
+          } >> "$GITHUB_OUTPUT"
+
   publish:
+    needs: check
+    if: needs.check.outputs.is-new == 'true'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -23,18 +56,25 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false # never restore a cache into a job that holds an OIDC token
-      - name: Check tag matches package version
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$version" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
-            exit 1
-          fi
       - run: npm ci
       # prepublishOnly runs build, tests and the packed-tarball consumer check.
       - name: Publish
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
-          case "$GITHUB_REF_NAME" in
+          case "$VERSION" in
             *-*) npm publish --provenance --access public --tag next ;;
             *) npm publish --provenance --access public ;;
           esac
+
+  tag:
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the version tag
+    steps:
+      - name: Tag the published commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$GITHUB_SHA"

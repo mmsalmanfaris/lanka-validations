@@ -1,11 +1,14 @@
 import { cleanString, isLeapYear, padZero } from '../common/utils';
 import type { Gender, NicFormat, NicInfo, NicOptions } from './types';
 
+/** Month lengths used by NIC day numbers. February has 29 days in every year. */
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
 /**
  * Parses an NIC day value, after removing the 500 gender offset, into a calendar date.
- * Treats the value as the ordinal "Birth day of the year" defined by Gazette
- * Extraordinary No. 2145/05. Day 060 is 1 March in a common year and
- * 29 February in a leap year; day 366 is invalid in a common year.
+ * NIC day numbers count February as 29 days in every year, so 1 March is day 061 and
+ * 31 December is day 366 in common years too. Day 060 is 29 February; a common year
+ * has no such date, so it is read as 28 February.
  *
  * @param year - Four-digit birth year.
  * @param dayOfYear - Day of year from the NIC (1 to 366), after removing the 500 offset for women.
@@ -24,12 +27,11 @@ export function parseNicDayOfYear(
     return null;
   }
 
-  const daysInMonth = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   let remaining = dayOfYear;
   let month = 0;
 
-  for (let i = 0; i < daysInMonth.length; i++) {
-    const daysInThisMonth = daysInMonth[i]!;
+  for (let i = 0; i < DAYS_IN_MONTH.length; i++) {
+    const daysInThisMonth = DAYS_IN_MONTH[i]!;
     if (remaining <= daysInThisMonth) {
       month = i + 1;
       break;
@@ -37,7 +39,8 @@ export function parseNicDayOfYear(
     remaining -= daysInThisMonth;
   }
 
-  return month === 0 ? null : { month, day: remaining };
+  const day = month === 2 && remaining === 29 && !isLeapYear(year) ? 28 : remaining;
+  return { month, day };
 }
 
 /**

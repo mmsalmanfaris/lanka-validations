@@ -5,16 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-30
+
+This release corrects bundled reference data, including the codes of 22 banks, and
+rejects more malformed input. Read **Breaking changes** before upgrading, especially if
+you stored bank codes.
 
 ### Breaking changes
 
-- NIC day-of-year decoding now follows the ordinal “Birth day of the year” field
-  defined by Gazette Extraordinary No. 2145/05. Day `060` now resolves to 1 March
-  in a common year instead of 28 February, dates after February no longer use a
-  fixed 366-day table, and day `366` is rejected in a common year.
 - **Bank codes are corrected.** In 1.0.0 to 2.1.0, 22 of the 29 banks had the wrong CBSL
-  code: `7135` returned Sampath Bank but is People's Bank. The table now matches the
+  code: `7135` returned Sampath Bank but is People's Bank. The table now follows the
   CBSL ITRS Bank Reference Manual.
 
   If you stored codes that this library supplied for a bank name, for example from a
@@ -67,6 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Short codes `117` (Disaster Management Centre), `1907` (Ministry of Health), `1935`
   (Central Bank), and `1977` (Consumer Affairs Authority).
 - Cities for postal codes `10107`, `10220`, `10400`, `11600`, `12400`, and `42400`.
+- `getReferenceDataMetadata('NIC_FORMAT')` gives the source of the NIC layout and of the
+  rule for decoding birthdays.
 
 ### Fixed
 
@@ -246,7 +248,8 @@ upgrading.
   words), date of birth, gender, postal codes, CBSL bank codes, TIN/VAT and
   administrative divisions, plus a schema/form validator.
 
-[Unreleased]: https://github.com/mmsalmanfaris/lanka-validations/compare/2.1.0...HEAD
+[Unreleased]: https://github.com/mmsalmanfaris/lanka-validations/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/mmsalmanfaris/lanka-validations/compare/2.1.0...3.0.0
 [2.1.0]: https://github.com/mmsalmanfaris/lanka-validations/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/mmsalmanfaris/lanka-validations/compare/1.0.0...2.0.0
 [1.0.0]: https://github.com/mmsalmanfaris/lanka-validations/releases/tag/1.0.0
